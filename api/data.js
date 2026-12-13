@@ -1,6 +1,6 @@
 
 /* ==========================================
-   KOST PLANNER 2.4
+   KOST PLANNER 2.6
    BACKEND DATA API
    ========================================== */
 
@@ -55,6 +55,16 @@ const resources = {
         methods: ["GET", "POST", "PATCH", "DELETE"],
         validate: validateTransaction,
         label: "Transaksi"
+    },
+
+    bills: {
+        table: "bills",
+        columns: "*",
+        order: "due_date",
+        ascending: true,
+        methods: ["GET", "POST", "PATCH", "DELETE"],
+        validate: validateBill,
+        label: "Tagihan"
     }
 };
 
@@ -309,7 +319,42 @@ function validateTransaction(body) {
 }
 
 // ==========================================
-// 7. READ - MENGAMBIL DATA
+// 7. VALIDASI TAGIHAN
+// ==========================================
+
+function validateBill(body) {
+    if (!validBody(body)) return null;
+
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    const amount = Number(body.amount);
+    const dueDate = body.due_date;
+    const status = body.status ?? "belum_bayar";
+    const paidBy = body.paid_by ?? null;
+
+    if (
+        !title || title.length > 200 ||
+        !["number", "string"].includes(typeof body.amount) ||
+        String(body.amount).trim() === "" ||
+        !validMoney(amount) ||
+        !validDate(dueDate) ||
+        !["belum_bayar", "lunas"].includes(status) ||
+        !validOptionalId(paidBy)
+    ) {
+        return null;
+    }
+
+    return {
+        title,
+        amount,
+        due_date: dueDate,
+        status,
+        paid_by: status === "lunas" ? paidBy : null,
+        notes: String(body.notes ?? "").slice(0, 2000)
+    };
+}
+
+// ==========================================
+// 8. READ - MENGAMBIL DATA
 // ==========================================
 
 async function readData(config, res) {
@@ -331,7 +376,7 @@ async function readData(config, res) {
 }
 
 // ==========================================
-// 8. CREATE - MENAMBAHKAN DATA
+// 9. CREATE - MENAMBAHKAN DATA
 // ==========================================
 
 async function createData(config, req, res) {
@@ -364,7 +409,7 @@ async function createData(config, req, res) {
 }
 
 // ==========================================
-// 9. UPDATE - MEMPERBARUI DATA
+// 10. UPDATE - MEMPERBARUI DATA
 // ==========================================
 
 async function updateData(config, req, res) {
@@ -433,7 +478,7 @@ async function updateData(config, req, res) {
 }
 
 // ==========================================
-// 10. DELETE - MENGHAPUS DATA
+// 11. DELETE - MENGHAPUS DATA
 // ==========================================
 
 async function deleteData(config, req, res) {
@@ -471,5 +516,5 @@ async function deleteData(config, req, res) {
 }
 
 // ==========================================
-// END OF KOST PLANNER 2.4 BACKEND API
+// END OF KOST PLANNER 2.6 BACKEND API
 // ==========================================
