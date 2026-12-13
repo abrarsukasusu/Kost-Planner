@@ -1,0 +1,10 @@
+{
+    "name": "kost-planner",
+    "version": "2.1.0",
+    "description": "Modern Cozy Living Kost Planner",
+    "private": true,
+    "type": "module",
+    "dependencies": {
+        "@supabase/supabase-js": "^2.49.0"
+    }
+}
