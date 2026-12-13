@@ -380,6 +380,15 @@
                     transition: none !important;
                 }
             }
+        
+            .bill-status { display:inline-block; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:700; line-height:1.4; }
+            .bill-status.paid { background:#dcfce7; color:#166534; }
+            .bill-status.pending { background:#fef3c7; color:#92400e; }
+            .bill-status.late { background:#fee2e2; color:#b91c1c; }
+            body.dark .bill-status.paid { background:#14532d; color:#bbf7d0; }
+            body.dark .bill-status.pending { background:#78350f; color:#fef3c7; }
+            body.dark .bill-status.late { background:#7f1d1d; color:#fecaca; }
+            .paid-bill-heading { margin:14px 0 4px; font-size:13px; font-weight:700; }
         </style>
     </head>
     <body>
@@ -828,11 +837,19 @@
             $('billMonth').value = localDate(new Date()).slice(0,7);
             $('billMonth').onchange = renderBills;
             const billLabel = b => b.status === 'lunas' ? 'Lunas' : b.due_date < localDate(new Date()) ? 'Terlambat' : 'Belum bayar';
+            function billStatusBadge(b) {
+                const label = billLabel(b);
+                const kind = b.status === 'lunas' ? 'paid' : label === 'Terlambat' ? 'late' : 'pending';
+                return `<span class="bill-status ${kind}">${kind === 'paid' ? 'Sudah dibayar' : kind === 'pending' ? 'Belum dibayar' : 'Terlambat'}</span>`;
+            }
             function billRows(items, actions=true) {
-                return items.map(b => `<div class="item"><span class="emoji">📅</span><div class="grow"><b>${esc(b.title)}</b><div class="tag">${esc(b.due_date)} · ${billLabel(b)} · ${esc(dbMembers.find(m=>m.id===b.paid_by)?.name || 'Pembayar belum ditentukan')}</div><small>${esc(b.notes)}</small></div><b>${money(b.amount)}</b>${actions ? `<button onclick="openForm('bills','${esc(b.id)}')" aria-label="Edit tagihan">✎</button><button class="danger" onclick="remove('bills','${esc(b.id)}')" aria-label="Hapus tagihan">×</button>` : ''}</div>`).join('') || '<p class="muted">Belum ada tagihan.</p>';
+                return items.map(b => `<div class="item"><span class="emoji">📅</span><div class="grow"><b>${esc(b.title)}</b><div class="tag">${esc(b.due_date)} · ${billStatusBadge(b)} · ${esc(dbMembers.find(m=>m.id===b.paid_by)?.name || 'Pembayar belum ditentukan')}</div><small>${esc(b.notes)}</small></div><b>${money(b.amount)}</b>${actions ? `<button onclick="openForm('bills','${esc(b.id)}')" aria-label="Edit tagihan">✎</button><button class="danger" onclick="remove('bills','${esc(b.id)}')" aria-label="Hapus tagihan">×</button>` : ''}</div>`).join('') || '<p class="muted">Belum ada tagihan.</p>';
             }
             function renderUpcomingBills() {
-                $('upcoming').innerHTML = billsReady ? billRows(data.bills.filter(b=>b.status!=='lunas').slice().sort((a,b)=>a.due_date.localeCompare(b.due_date)).slice(0,3),false) : '<p class="muted">Data tagihan belum siap.</p>';
+                if (!billsReady) { $('upcoming').innerHTML = '<p class="muted">Data tagihan belum siap.</p>'; return; }
+                const unpaid = data.bills.filter(b=>b.status!=='lunas').sort((a,b)=>a.due_date.localeCompare(b.due_date)).slice(0,3);
+                const paid = data.bills.filter(b=>b.status==='lunas').sort((a,b)=>b.due_date.localeCompare(a.due_date)).slice(0,1);
+                $('upcoming').innerHTML = (unpaid.length ? billRows(unpaid,false) : '<p class="muted">Tidak ada tagihan belum dibayar.</p>') + (paid.length ? '<div class="paid-bill-heading">Tagihan lunas (jatuh tempo terbaru)</div>'+billRows(paid,false) : '');
             }
             function renderBills() {
                 const items = data.bills.filter(b=>b.due_date.startsWith($('billMonth').value));
