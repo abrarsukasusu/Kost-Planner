@@ -1,6 +1,6 @@
 
 /* ==========================================
-   KOST PLANNER 2.6
+   KOST PLANNER 2.7
    BACKEND DATA API
    ========================================== */
 
@@ -57,6 +57,14 @@ const resources = {
         label: "Transaksi"
     },
 
+    expense_splits: {
+        table: "expense_splits",
+        columns: "*",
+        order: "created_at",
+        ascending: false,
+        methods: ["GET", "POST", "PATCH", "DELETE"]
+    },
+
     bills: {
         table: "bills",
         columns: "*",
@@ -108,6 +116,10 @@ export default async function handler(req, res) {
                 success: false,
                 message: "Method tidak diizinkan."
             });
+        }
+
+        if (resource === "expense_splits") {
+            return await handleSplits(req, res, config);
         }
 
         switch (req.method) {
@@ -516,5 +528,62 @@ async function deleteData(config, req, res) {
 }
 
 // ==========================================
-// END OF KOST PLANNER 2.6 BACKEND API
+// END OF KOST PLANNER 2.7 BACKEND API
 // ==========================================
+
+// Patungan: satu kelompok pembagian per transaksi.
+async function handleSplits(req, res, config) {
+    const fail = (status, message) => res.status(status).json({success:false, message});
+    if (req.method === "GET") return readData(config, res);
+    if (req.method === "PATCH") {
+        const { id } = req.query;
+        if (!validId(id) || !validBody(req.body) ||
+            !["lunas", "belum_lunas"].includes(req.body.status) ||
+            Object.keys(req.body).some(k => k !== "status")) return fail(400, "Status atau ID tidak valid.");
+        const {data,error} = await supabase.from(config.table).update({status:req.body.status})
+            .eq("user_id",ownerId).eq("id",id).select().maybeSingle();
+        if (error) throw error;
+        if (!data) return fail(404,"Patungan tidak ditemukan.");
+        return res.status(200).json({success:true,data});
+    }
+    if (req.method === "DELETE") {
+        const { transaction_id } = req.query;
+        if (!validId(transaction_id)) return fail(400,"ID transaksi tidak valid.");
+        const {data,error} = await supabase.from(config.table).delete()
+            .eq("user_id",ownerId).eq("transaction_id",transaction_id).select("id");
+        if (error) throw error;
+        if (!data.length) return fail(404,"Patungan tidak ditemukan.");
+        return res.status(200).json({success:true,message:"Kelompok patungan dihapus."});
+    }
+    const body = req.body;
+    if (!validBody(body) || !validId(body.transaction_id) || !Array.isArray(body.member_ids) ||
+        body.member_ids.length !== 2 || !body.member_ids.every(validId) ||
+        new Set(body.member_ids.map(x=>x.toLowerCase())).size !== 2 ||
+        !["equal","custom"].includes(body.mode)) return fail(400,"Data pembagian tidak valid.");
+    const {data:tx,error:txError} = await supabase.from("transactions").select("id,type,amount")
+        .eq("user_id",ownerId).eq("id",body.transaction_id).maybeSingle();
+    if (txError) throw txError;
+    if (!tx || tx.type !== "pengeluaran") return fail(400,"Pilih transaksi pengeluaran yang valid.");
+    const {data:members,error:memberError} = await supabase.from("members").select("id")
+        .eq("user_id",ownerId).in("id",body.member_ids);
+    if (memberError) throw memberError;
+    if (members.length !== 2) return fail(400,"Penghuni tidak valid.");
+    const cents = Math.round(Number(tx.amount)*100);
+    if (!Number.isSafeInteger(cents) || cents <= 0) return fail(400,"Nominal transaksi tidak valid.");
+    let parts = [Math.floor(cents/2), cents-Math.floor(cents/2)];
+    if (body.mode === "custom") {
+        if (!Array.isArray(body.amounts) || body.amounts.length !== 2 || !body.amounts.every(x=>
+            typeof x === "number" && validMoney(x) && Math.abs(x*100-Math.round(x*100)) < 0.01))
+            return fail(400,"Nominal pembagian tidak valid.");
+        parts = body.amounts.map(x=>Math.round(x*100));
+        if (parts[0]+parts[1] !== cents) return fail(400,"Total pembagian harus sama dengan nominal transaksi.");
+    }
+    const {data:existing,error:existingError} = await supabase.from(config.table).select("id")
+        .eq("user_id",ownerId).eq("transaction_id",tx.id).limit(1);
+    if (existingError) throw existingError;
+    if (existing.length) return fail(409,"Transaksi sudah memiliki patungan.");
+    const rows = body.member_ids.map((member_id,i)=>({user_id:ownerId,transaction_id:tx.id,member_id,amount:parts[i]/100,status:"belum_lunas"}));
+    const {data,error} = await supabase.from(config.table).insert(rows).select();
+    if (error) throw error;
+    return res.status(201).json({success:true,data});
+}
