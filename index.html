@@ -417,18 +417,18 @@
     </head>
     <body>
         <aside>
-            <h2>🏡 Kost Planner</h2>
+            <h2>ðŸ¡ Kost Planner</h2>
             <small>Ruang kecil, cerita besar.</small>
             <nav id="nav">
-                <button data-page="dashboard" class="active">🏠 Dashboard</button>
-                <button data-page="needs">🛒 Kebutuhan</button>
-                <button data-page="finance">💸 Keuangan</button>
-                <button data-page="bills">📅 Tagihan</button>
-                <button data-page="splits">🤝 Patungan</button>
-                <button data-page="settings">⚙ Pengaturan</button>
+                <button data-page="dashboard" class="active">ðŸ  Dashboard</button>
+                <button data-page="needs">ðŸ›’ Kebutuhan</button>
+                <button data-page="finance">ðŸ’¸ Keuangan</button>
+                <button data-page="bills">ðŸ“… Tagihan</button>
+                <button data-page="splits">ðŸ¤ Patungan</button>
+                <button data-page="settings">âš™ Pengaturan</button>
             </nav>
             <div class="sideart">
-                <span>🪴</span>
+                <span>ðŸª´</span>
                 <p>Home sweet kost</p>
                 <small>Dua penghuni, satu ruang.</small>
             </div>
@@ -437,14 +437,14 @@
             <div class="top">
                 <small id="date">
                 </small>
-                <button id="theme" aria-label="Ganti tema">☾ / ☀</button>
+                <button id="theme" aria-label="Ganti tema">â˜¾ / â˜€</button>
             </div>
             <!-- Halaman: dashboard -->
             <section id="dashboard" class="page">
                 <div class="hero">
                     <div>
-                        <small>✦ OUR LITTLE HOME</small>
-                        <h1>Halo, penghuni kost! 👋</h1>
+                        <small>âœ¦ OUR LITTLE HOME</small>
+                        <h1>Halo, penghuni kost! ðŸ‘‹</h1>
                         <p>Siapkan ruang baru, mulai cerita baru.</p>
                         <button onclick="openForm('needs')">+ Tambah kebutuhan</button>
                         <small id="countdown">
@@ -468,7 +468,7 @@
                 </div>
                 <div class="grid">
                     <div class="card">
-                        <h2>🌱 Progres persiapan</h2>
+                        <h2>ðŸŒ± Progres persiapan</h2>
                         <div class="flex">
                             <div class="ring" id="ring">
                                 <b id="percent">0%</b>
@@ -481,7 +481,7 @@
                         </div>
                     </div>
                     <div class="card">
-                        <h2>🤝 Estimasi patungan</h2>
+                        <h2>ðŸ¤ Estimasi patungan</h2>
                         <div class="flex">
                             <div class="ring" style="--p:50%;background:conic-gradient(#42b984 50%,#b7a1eb 0)">
                                 <b>50:50</b>
@@ -491,30 +491,30 @@
                         </div>
                     </div>
                     <div class="card dash-split">
-                        <div class="dash-split-head"><h2>🤝 Ringkasan patungan aktual</h2><div class="actions"><input type="month" id="dashSplitMonth" min="2000-01" max="2100-12" aria-label="Periode patungan dashboard"><button onclick="loadSplits()">Muat ulang</button></div></div>
-                        <p id="dashSplitStatus" class="muted" role="status">Memuat patungan…</p>
+                        <div class="dash-split-head"><h2>ðŸ¤ Ringkasan patungan aktual</h2><div class="actions"><input type="month" id="dashSplitMonth" min="2000-01" max="2100-12" aria-label="Periode patungan dashboard"><button onclick="loadSplits()">Muat ulang</button></div></div>
+                        <p id="dashSplitStatus" class="muted" role="status">Memuat patunganâ€¦</p>
                         <div class="stats" id="dashSplitStats"></div>
                         <div class="dash-split-grid">
-                            <div class="dash-split-panel"><h3>Progres pelunasan</h3><div class="flex"><div class="ring" id="dashSplitRing" style="--p:0%"><b id="dashSplitPct">—</b></div><div id="dashSplitLegend"></div></div></div>
-                            <div class="dash-split-panel"><h3>Utang antar penghuni</h3><div id="dashSplitDebt"></div><button style="margin-top:14px" onclick="navigateTo('splits')">Lihat detail patungan →</button></div>
+                            <div class="dash-split-panel"><h3>Progres pelunasan</h3><div class="flex"><div class="ring" id="dashSplitRing" style="--p:0%"><b id="dashSplitPct">â€”</b></div><div id="dashSplitLegend"></div></div></div>
+                            <div class="dash-split-panel"><h3>Utang antar penghuni</h3><div id="dashSplitDebt"></div><button style="margin-top:14px" onclick="navigateTo('splits')">Lihat detail patungan â†’</button></div>
                         </div>
                     </div>
                     <div class="card">
-                        <h2>🛒 Kebutuhan terbaru</h2>
+                        <h2>ðŸ›’ Kebutuhan terbaru</h2>
                         <div id="recent">
                         </div>
                     </div>
                     <div class="card">
-                        <h2>📅 Tagihan mendatang</h2>
+                        <h2>ðŸ“… Tagihan mendatang</h2>
                         <div id="upcoming">
                         </div>
                     </div>
                     <div class="card">
-                        <h2>⚡ Aksi cepat</h2>
+                        <h2>âš¡ Aksi cepat</h2>
                         <div class="actions">
-                            <button onclick="openForm('needs')">＋ Barang</button>
-                            <button onclick="openForm('finance')">＋ Transaksi</button>
-                            <button onclick="openForm('bills')">＋ Tagihan</button>
+                            <button onclick="openForm('needs')">ï¼‹ Barang</button>
+                            <button onclick="openForm('finance')">ï¼‹ Transaksi</button>
+                            <button onclick="openForm('bills')">ï¼‹ Tagihan</button>
                         </div>
                     </div>
                     <div class="card">
@@ -524,7 +524,7 @@
                         </div>
                     </div>
                     <div class="card note">
-                        <h2>📌 Catatan kost</h2>
+                        <h2>ðŸ“Œ Catatan kost</h2>
                         <textarea id="note" placeholder="Tulis pengingat bersama...">
                         </textarea>
                     </div>
@@ -542,7 +542,7 @@
             </section>
             <!-- Halaman: finance -->
             <section id="finance" class="page" hidden>
-<h1>💰 Keuangan Kost</h1>
+<h1>ðŸ’° Keuangan Kost</h1>
 <div class="toolbar"><input type="month" id="financeMonth" min="2000-01" max="2100-12"><button onclick="openForm('finance')">+ Transaksi</button><button onclick="openBudget()">Atur anggaran</button><button class="secondary" onclick="loadFinance()">Muat ulang</button></div>
 <p id="financeStatus" class="muted" role="status"></p>
 <div class="stats" id="financeStats"></div>
@@ -551,7 +551,7 @@
 </section>
             <!-- Halaman: bills -->
             <section id="bills" class="page" hidden>
-                <h1>📅 Tagihan Kost</h1>
+                <h1>ðŸ“… Tagihan Kost</h1>
                 <div class="toolbar"><input type="month" id="billMonth" min="2000-01" max="2100-12"><button onclick="openForm('bills')">+ Tagihan</button><button class="secondary" onclick="loadBills()">Muat ulang</button></div>
                 <p id="billStatus" class="muted" role="status"></p>
                 <div class="stats" id="billStats"></div>
@@ -559,7 +559,7 @@
                 <div class="card" style="margin-top:18px"><h2>Daftar tagihan</h2><div id="billsList"></div></div>
             </section>
             <section id="splits" class="page" hidden>
-<h1>🤝 Patungan Kost</h1><div class="toolbar"><input type="month" id="splitMonth" min="2000-01" max="2100-12"><button onclick="loadSplits()">Muat ulang</button></div>
+<h1>ðŸ¤ Patungan Kost</h1><div class="toolbar"><input type="month" id="splitMonth" min="2000-01" max="2100-12"><button onclick="loadSplits()">Muat ulang</button></div>
 <p id="splitStatus" role="status" class="muted"></p><div class="stats" id="splitStats"></div>
 <div class="card" style="margin-bottom:18px"><h2>Utang antar penghuni</h2><div id="splitDebt"></div></div><div class="card"><h2>Buat patungan</h2><form id="splitForm"><label>Transaksi pengeluaran<select id="splitTx" required></select></label><p id="splitPayer" class="muted"></p><label>Metode<select id="splitMode"><option value="equal">50:50</option><option value="custom">Nominal khusus</option></select></label><div id="splitCustom" hidden><label id="splitName1"></label><input id="splitA" data-money inputmode="decimal"><label id="splitName2"></label><input id="splitB" data-money inputmode="decimal"></div><p id="splitPreview" role="status"></p><button type="submit" id="splitSave">+ Buat Patungan</button></form></div>
 <div class="card" style="margin-top:18px"><h2>Riwayat patungan</h2><div id="splitList"></div></div></section>
@@ -580,7 +580,7 @@
                     </form>
                 </div>
             </section>
-            <p class="notice" id="syncStatus" role="status">Menghubungkan kebutuhan ke Supabase…</p>
+            <p class="notice" id="syncStatus" role="status">Menghubungkan kebutuhan ke Supabaseâ€¦</p>
         </main>
         <dialog id="modal">
             <form id="entry">
@@ -659,18 +659,18 @@
                     if (!Array.isArray(rows)) throw new Error('Format data tidak sesuai.');
                     data.needs = rows.map(fromDatabase);
                     needsReady = true;
-                    $('syncStatus').textContent = 'Kebutuhan: Supabase • Tagihan, catatan dan pengaturan: lokal.' +
+                    $('syncStatus').textContent = 'Kebutuhan: Supabase â€¢ Tagihan, catatan dan pengaturan: lokal.' +
                         (legacyNeeds.length ? ' Data kebutuhan lama masih dicadangkan di browser.' : '');
                 } catch (error) {
                     needsReady = false;
-                    $('syncStatus').textContent = 'Koneksi kebutuhan gagal: ' + error.message + ' — muat ulang halaman.';
+                    $('syncStatus').textContent = 'Koneksi kebutuhan gagal: ' + error.message + ' â€” muat ulang halaman.';
                 }
                 render();
             }
 
             // Kategori dan ikon barang
             const categories = ['Perlengkapan tidur', 'Perlengkapan mandi', 'Peralatan dapur', 'Perlengkapan kuliah', 'Elektronik', 'Kebersihan', 'Lainnya'];
-            const icons = ['🛏️', '🧴', '🍳', '📚', '🔌', '🧹', '📦'];
+            const icons = ['ðŸ›ï¸', 'ðŸ§´', 'ðŸ³', 'ðŸ“š', 'ðŸ”Œ', 'ðŸ§¹', 'ðŸ“¦'];
             const modal = $('modal');
             modal.addEventListener('cancel', e => { if (busy) e.preventDefault(); });
             let kind, edit;
@@ -695,7 +695,7 @@
                 if (kind !== 'needs') return;
                 const f = $('entry').elements;
                 const total = Number(f.quantity.value) * parseMoney(f.price.value);
-                $('estimate').textContent = 'Total: ' + money(total) + (f.payment_method.value === 'patungan' && dbMembers.length === 2 ? ' • Per orang: ' + money(total / 2) : '');
+                $('estimate').textContent = 'Total: ' + money(total) + (f.payment_method.value === 'patungan' && dbMembers.length === 2 ? ' â€¢ Per orang: ' + money(total / 2) : '');
             }
             $('entry').addEventListener('input', updateEstimate);
             // Form tambah dan edit data
@@ -760,10 +760,10 @@
             }
 
             // Komponen daftar barang dan transaksi
-            function rows(k, arr, actions = true) { return arr.length ? arr.map(x => `<div class="item"><span class="emoji">${k === 'needs' ? icons[categories.indexOf(x.category)] || '📦' : k === 'finance' ? '💸' : '📅'}</span><div class="grow"><b>${esc(x.name)}</b><div class="tag">${esc(k === 'needs' ? `${x.category} · ${x.ownership} · ${x.priority} · ${x.status} · ${x.member} · ${x.payment_method || "patungan"}` : k === 'finance' ? `${x.type} · ${x.member} · ${x.date}` : `${x.date} · ${x.status}`)}</div></div><b>${money(x.price * (x.quantity || 1))}</b>${actions ? `<button onclick="openForm('${k}','${x.id}')">✎</button><button class="danger" onclick="remove('${k}','${x.id}')">×</button>` : ''}</div>`).join('') : '<p class="muted">Belum ada data. Yuk, mulai tambahkan!</p>'; }
+            function rows(k, arr, actions = true) { return arr.length ? arr.map(x => `<div class="item"><span class="emoji">${k === 'needs' ? icons[categories.indexOf(x.category)] || 'ðŸ“¦' : k === 'finance' ? 'ðŸ’¸' : 'ðŸ“…'}</span><div class="grow"><b>${esc(x.name)}</b><div class="tag">${esc(k === 'needs' ? `${x.category} Â· ${x.ownership} Â· ${x.priority} Â· ${x.status} Â· ${x.member} Â· ${x.payment_method || "patungan"}` : k === 'finance' ? `${x.type} Â· ${x.member} Â· ${x.date}` : `${x.date} Â· ${x.status}`)}</div></div><b>${money(x.price * (x.quantity || 1))}</b>${actions ? `<button onclick="openForm('${k}','${x.id}')">âœŽ</button><button class="danger" onclick="remove('${k}','${x.id}')">Ã—</button>` : ''}</div>`).join('') : '<p class="muted">Belum ada data. Yuk, mulai tambahkan!</p>'; }
 
             // Render dashboard dan seluruh daftar
-            function render() { document.body.classList.toggle('dark', data.dark); const total = data.needs.reduce((a, x) => a + x.price * x.quantity, 0), done = data.needs.filter(x => x.status !== 'Belum dibeli').length, spent = data.needs.filter(x => x.status === 'Sudah dibeli').reduce((a, x) => a + x.price * x.quantity, 0), p = data.needs.length ? Math.round(done / data.needs.length * 100) : 0, shared = data.needs.filter(x => x.payment_method === 'patungan' && x.status !== 'Sudah tersedia').reduce((a, x) => a + x.price * x.quantity, 0); $('stats').innerHTML = [['🛒', 'Total kebutuhan', data.needs.length + ' barang'], ['👛', 'Estimasi biaya', money(total)], ['✅', 'Sudah terpenuhi', done + ' barang'], ['🪙', 'Sisa anggaran belanja', money(data.budget - spent)]].map(x => `<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${x[2]}</b></div>`).join(''); $('ring').style.setProperty('--p', p + '%'); $('percent').textContent = p + '%'; $('progress').textContent = `${done} dari ${data.needs.length} kebutuhan terpenuhi`; $('shares').innerHTML = `<p>${esc(data.one)}<br><b>${money(shared / 2)}</b></p><p>${esc(data.two)}<br><b>${money(shared / 2)}</b></p>`; $('recent').innerHTML = rows('needs', data.needs.slice(0, 3), false); renderUpcomingBills(); $('needsList').innerHTML = rows('needs', data.needs.filter(x => x.name.toLowerCase().includes($('search').value.toLowerCase()))); renderFinance(); renderBills(); $('countdown').textContent = Math.max(0, Math.ceil((new Date(data.move + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 86400000)) + ' hari menuju pindahan'; }
+            function render() { document.body.classList.toggle('dark', data.dark); const total = data.needs.reduce((a, x) => a + x.price * x.quantity, 0), done = data.needs.filter(x => x.status !== 'Belum dibeli').length, spent = data.needs.filter(x => x.status === 'Sudah dibeli').reduce((a, x) => a + x.price * x.quantity, 0), p = data.needs.length ? Math.round(done / data.needs.length * 100) : 0, shared = data.needs.filter(x => x.payment_method === 'patungan' && x.status !== 'Sudah tersedia').reduce((a, x) => a + x.price * x.quantity, 0); $('stats').innerHTML = [['ðŸ›’', 'Total kebutuhan', data.needs.length + ' barang'], ['ðŸ‘›', 'Estimasi biaya', money(total)], ['âœ…', 'Sudah terpenuhi', done + ' barang'], ['ðŸª™', 'Sisa anggaran belanja', money(data.budget - spent)]].map(x => `<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${x[2]}</b></div>`).join(''); $('ring').style.setProperty('--p', p + '%'); $('percent').textContent = p + '%'; $('progress').textContent = `${done} dari ${data.needs.length} kebutuhan terpenuhi`; $('shares').innerHTML = `<p>${esc(data.one)}<br><b>${money(shared / 2)}</b></p><p>${esc(data.two)}<br><b>${money(shared / 2)}</b></p>`; $('recent').innerHTML = rows('needs', data.needs.slice(0, 3), false); renderUpcomingBills(); $('needsList').innerHTML = rows('needs', data.needs.filter(x => x.name.toLowerCase().includes($('search').value.toLowerCase()))); renderFinance(); renderBills(); $('countdown').textContent = Math.max(0, Math.ceil((new Date(data.move + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 86400000)) + ' hari menuju pindahan'; }
 
             // Navigasi dan pengaturan
             const lastPageKey = 'kost-planner-last-page';
@@ -783,8 +783,97 @@
             };
             $('theme').onclick = () => { data.dark = !data.dark; save(); };
             $('search').oninput = render;
-            $('note').value = data.note;
-            $('note').oninput = e => { data.note = e.target.value; save(); };
+const noteInput = $('note');
+let noteTimer;
+let noteReady = false;
+let noteSaving = false;
+let notePending = false;
+
+noteInput.value = data.note || '';
+noteInput.maxLength = 10000;
+
+async function loadNote() {
+    noteInput.readOnly = true;
+
+    try {
+        const response = await fetch('/api/notes', {
+            cache: 'no-store'
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error('Gagal memuat catatan');
+        }
+
+        if (result.data !== null) {
+            noteInput.value = result.data.content;
+        }
+
+        noteReady = true;
+
+        if (result.data === null && noteInput.value.trim()) {
+            notePending = true;
+            await saveNote();
+        }
+
+    } catch (error) {
+        console.error(error);
+        noteInput.title = 'Gagal memuat. Muat ulang halaman.';
+    } finally {
+        noteInput.readOnly = !noteReady;
+    }
+}
+
+async function saveNote() {
+    if (!noteReady || noteSaving || !notePending) return;
+
+    noteSaving = true;
+    notePending = false;
+
+    try {
+        const response = await fetch('/api/notes', {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                content: noteInput.value
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error('Gagal menyimpan catatan');
+        }
+
+        noteInput.title = 'Tersimpan di Supabase';
+
+    } catch (error) {
+        console.error(error);
+        notePending = true;
+        noteInput.title = 'Belum tersimpan. Mencoba kembali...';
+    } finally {
+        noteSaving = false;
+
+        if (notePending) {
+            clearTimeout(noteTimer);
+            noteTimer = setTimeout(saveNote, 2000);
+        }
+    }
+}
+
+noteInput.oninput = () => {
+    data.note = noteInput.value;
+    save();
+    notePending = true;
+
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(saveNote, 800);
+};
+
+loadNote();
             for (const key of ['one', 'two', 'budget', 'move'])
                 $('settingsForm').elements[key].value = key === 'budget' ? displayMoneyInput(data[key]) : data[key];
             $('settingsForm').onsubmit = e => { e.preventDefault(); Object.assign(data, Object.fromEntries(new FormData(e.target))); data.budget = parseMoney(data.budget); if (dbMembers.length === 2) { data.one = dbMembers[0].name; data.two = dbMembers[1].name; } save(); alert('Pengaturan disimpan'); };
@@ -796,7 +885,7 @@
             $('financeMonth').onchange = renderFinance;
             async function loadFinance() {
                 financeReady = false;
-                $('financeStatus').textContent = 'Memuat keuangan dari Supabase…';
+                $('financeStatus').textContent = 'Memuat keuangan dari Supabaseâ€¦';
                 try {
                     const [tx, bs, members] = await Promise.all(['transactions','budgets','members'].map(r => needsApi('GET',null,null,r)));
                     if (![tx,bs,members].every(Array.isArray)) throw new Error('Format data tidak valid.');
@@ -818,8 +907,8 @@
                 const spent = expenses.reduce((a,t)=>a+Number(t.amount),0);
                 const budget = selectedBudget(), amount = Number(budget?.amount || 0);
                 const pct = amount > 0 ? Math.round(spent/amount*100) : 0;
-                $('financeStats').innerHTML = [['👛','Anggaran bulanan',budget?money(amount):'Belum diatur'],['↙','Pemasukan',money(income)],['↗','Pengeluaran',money(spent)],['🪙','Saldo bulan ini',money(income-spent)]].map(x=>`<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${x[2]}</b></div>`).join('');
-                $('budgetText').textContent = budget ? money(spent)+' / '+money(amount)+(amount>0?' • '+pct+'%':'') : 'Belum ada anggaran.';
+                $('financeStats').innerHTML = [['ðŸ‘›','Anggaran bulanan',budget?money(amount):'Belum diatur'],['â†™','Pemasukan',money(income)],['â†—','Pengeluaran',money(spent)],['ðŸª™','Saldo bulan ini',money(income-spent)]].map(x=>`<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${x[2]}</b></div>`).join('');
+                $('budgetText').textContent = budget ? money(spent)+' / '+money(amount)+(amount>0?' â€¢ '+pct+'%':'') : 'Belum ada anggaran.';
                 $('budgetProgress').value = amount>0?Math.min(100,pct):spent>0&&budget?100:0;
                 $('budgetRemaining').textContent = budget ? 'Sisa anggaran: '+money(amount-spent) : 'Atur anggaran untuk bulan ini.';
                 $('deleteBudget').hidden = !budget || !financeReady;
@@ -829,7 +918,7 @@
                 if(expenseChart){expenseChart.destroy();expenseChart=null;}
                 $('chartWrap').hidden = !groups.size || !window.Chart;
                 if(groups.size && window.Chart) expenseChart = new Chart($('expenseChart'),{type:'doughnut',data:{labels:[...groups.keys()],datasets:[{data:[...groups.values()],backgroundColor:['#86ad8b','#b5a3d4','#edba91','#91b9d2','#e6ce78'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
-                $('financeList').innerHTML = tx.map(t=>`<div class="item"><span class="emoji">${t.type==='pemasukan'?'↙':'↗'}</span><div class="grow"><b>${esc(t.title)}</b><div class="tag">${esc(t.date)} · ${esc(t.category||'Lainnya')} · ${esc(dbMembers.find(m=>m.id===t.member_id)?.name||'Belum ditentukan')}</div><small>${esc(t.notes)}</small></div><b>${t.type==='pemasukan'?'+':'−'}${money(t.amount)}</b><button onclick="openForm('finance','${esc(t.id)}')">✎</button><button class="danger" onclick="remove('finance','${esc(t.id)}')">×</button></div>`).join('') || '<p class="muted">Belum ada transaksi bulan ini.</p>';
+                $('financeList').innerHTML = tx.map(t=>`<div class="item"><span class="emoji">${t.type==='pemasukan'?'â†™':'â†—'}</span><div class="grow"><b>${esc(t.title)}</b><div class="tag">${esc(t.date)} Â· ${esc(t.category||'Lainnya')} Â· ${esc(dbMembers.find(m=>m.id===t.member_id)?.name||'Belum ditentukan')}</div><small>${esc(t.notes)}</small></div><b>${t.type==='pemasukan'?'+':'âˆ’'}${money(t.amount)}</b><button onclick="openForm('finance','${esc(t.id)}')">âœŽ</button><button class="danger" onclick="remove('finance','${esc(t.id)}')">Ã—</button></div>`).join('') || '<p class="muted">Belum ada transaksi bulan ini.</p>';
             }
             function openTransaction(id) {
                 if(!financeReady){alert('API keuangan belum siap.');return;}
@@ -883,7 +972,7 @@
                 return `<span class="bill-status ${kind}">${kind === 'paid' ? 'Sudah dibayar' : kind === 'pending' ? 'Belum dibayar' : 'Terlambat'}</span>`;
             }
             function billRows(items, actions=true) {
-                return items.map(b => `<div class="item"><span class="emoji">📅</span><div class="grow"><b>${esc(b.title)}</b><div class="tag">${esc(b.due_date)} · ${billStatusBadge(b)} · ${esc(dbMembers.find(m=>m.id===b.paid_by)?.name || 'Pembayar belum ditentukan')}</div><small>${esc(b.notes)}</small></div><b>${money(b.amount)}</b>${actions ? `<button onclick="openForm('bills','${esc(b.id)}')" aria-label="Edit tagihan">✎</button><button class="danger" onclick="remove('bills','${esc(b.id)}')" aria-label="Hapus tagihan">×</button>` : ''}</div>`).join('') || '<p class="muted">Belum ada tagihan.</p>';
+                return items.map(b => `<div class="item"><span class="emoji">ðŸ“…</span><div class="grow"><b>${esc(b.title)}</b><div class="tag">${esc(b.due_date)} Â· ${billStatusBadge(b)} Â· ${esc(dbMembers.find(m=>m.id===b.paid_by)?.name || 'Pembayar belum ditentukan')}</div><small>${esc(b.notes)}</small></div><b>${money(b.amount)}</b>${actions ? `<button onclick="openForm('bills','${esc(b.id)}')" aria-label="Edit tagihan">âœŽ</button><button class="danger" onclick="remove('bills','${esc(b.id)}')" aria-label="Hapus tagihan">Ã—</button>` : ''}</div>`).join('') || '<p class="muted">Belum ada tagihan.</p>';
             }
             function renderUpcomingBills() {
                 if (!billsReady) { $('upcoming').innerHTML = '<p class="muted">Data tagihan belum siap.</p>'; return; }
@@ -897,13 +986,13 @@
                 const paid = items.filter(b=>b.status==='lunas').reduce((a,b)=>a+Number(b.amount),0);
                 const late = items.filter(b=>billLabel(b)==='Terlambat').length;
                 const pct = total>0 ? Math.round(paid/total*100) : 0;
-                $('billStats').innerHTML = [['🧾','Total tagihan',money(total)],['✅','Sudah dibayar',money(paid)],['⏳','Belum dibayar',money(total-paid)],['📅','Terlambat',late+' tagihan']].map(x=>`<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${billsReady?x[2]:'—'}</b></div>`).join('');
+                $('billStats').innerHTML = [['ðŸ§¾','Total tagihan',money(total)],['âœ…','Sudah dibayar',money(paid)],['â³','Belum dibayar',money(total-paid)],['ðŸ“…','Terlambat',late+' tagihan']].map(x=>`<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${billsReady?x[2]:'â€”'}</b></div>`).join('');
                 $('billProgress').value = billsReady?pct:0;
-                $('billProgressText').textContent = billsReady ? money(paid)+' dari '+money(total)+' • '+pct+'%' : 'Data tagihan belum siap.';
+                $('billProgressText').textContent = billsReady ? money(paid)+' dari '+money(total)+' â€¢ '+pct+'%' : 'Data tagihan belum siap.';
                 $('billsList').innerHTML = billsReady ? billRows(items) : '<p class="muted">Data tagihan belum siap.</p>';
             }
             async function loadBills() {
-                billsReady=false; $('billStatus').textContent='Memuat tagihan dari Supabase…'; renderBills(); renderUpcomingBills();
+                billsReady=false; $('billStatus').textContent='Memuat tagihan dari Supabaseâ€¦'; renderBills(); renderUpcomingBills();
                 try {
                     const [items,members]=await Promise.all(['bills','members'].map(r=>needsApi('GET',null,null,r)));
                     if(!Array.isArray(items)||!Array.isArray(members))throw new Error('Format data tidak valid.');
@@ -950,7 +1039,7 @@
                 const cents=Math.round(Number(t?.amount||0)*100), a=custom?parseMoney($('splitA').value):Math.floor(cents/2)/100,b=custom?parseMoney($('splitB').value):(cents-Math.floor(cents/2))/100;
                 const valid=!!t&&splitMembers.some(m=>m.id===t.member_id)&&splitMembers.length===2&&Number.isFinite(a)&&Number.isFinite(b)&&a>=0&&b>=0&&Math.round(a*100)+Math.round(b*100)===cents&&(!custom||($('splitA').value!==''&&$('splitB').value!==''));
                 $('splitPayer').textContent=t?'Pembayar transaksi: '+(splitMembers.find(m=>m.id===t.member_id)?.name||'Belum ditentukan'):'';
-                $('splitPreview').textContent=t?money(a)+' + '+money(b)+' / '+money(t.amount)+(valid?'':' • Periksa nominal pembagian.'):'Pilih pengeluaran yang memiliki pembayar dan belum memiliki patungan.';
+                $('splitPreview').textContent=t?money(a)+' + '+money(b)+' / '+money(t.amount)+(valid?'':' â€¢ Periksa nominal pembagian.'):'Pilih pengeluaran yang memiliki pembayar dan belum memiliki patungan.';
                 $('splitSave').disabled=!splitReady||splitBusy||!valid;
                 return {t,a,b,valid,custom};
             }
@@ -967,30 +1056,30 @@
                 const el=$('splitDebt'), debt=calculateDebt(rows,tx);
                 if(!debt){el.textContent='Data belum siap.';return;}
                 const {a,b,ab,ba,invalid}=debt;
-                el.innerHTML=`<p>${esc(a.name)} → ${esc(b.name)}: <b>${money(ab/100)}</b></p><p>${esc(b.name)} → ${esc(a.name)}: <b>${money(ba/100)}</b></p><hr><p><b>${ab===ba?'Tidak ada selisih utang':esc(ab>ba?a.name:b.name)+' → '+esc(ab>ba?b.name:a.name)+': '+money(Math.abs(ab-ba)/100)}</b></p><small>Simulasi utang bersih periode terpilih; tidak otomatis melunasi catatan.</small>${invalid?'<p role="alert">'+invalid+' kelompok tidak konsisten, tidak dihitung.</p>':''}`;
+                el.innerHTML=`<p>${esc(a.name)} â†’ ${esc(b.name)}: <b>${money(ab/100)}</b></p><p>${esc(b.name)} â†’ ${esc(a.name)}: <b>${money(ba/100)}</b></p><hr><p><b>${ab===ba?'Tidak ada selisih utang':esc(ab>ba?a.name:b.name)+' â†’ '+esc(ab>ba?b.name:a.name)+': '+money(Math.abs(ab-ba)/100)}</b></p><small>Simulasi utang bersih periode terpilih; tidak otomatis melunasi catatan.</small>${invalid?'<p role="alert">'+invalid+' kelompok tidak konsisten, tidak dihitung.</p>':''}`;
             }
             function renderSplits(){
                 const period=$('splitMonth').value, tx=splitTxs.filter(t=>t.date.startsWith(period)), ids=new Set(tx.map(t=>t.id)), rows=splitRows.filter(r=>ids.has(r.transaction_id)), total=splitSum(rows), paid=splitSum(rows.filter(r=>r.status==='lunas'));
                 renderDebt(rows,tx);
                 renderDashboardSplits(rows,tx,total,paid);
-                $('splitStats').innerHTML=[['🤝','Total patungan',money(total)],['✅','Sudah dibayar',money(paid)],['⏳','Belum dibayar',money(total-paid)],['📊','Progres', (total?Math.round(paid/total*100):0)+'%']].map(x=>`<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${splitReady?x[2]:'—'}</b></div>`).join('');
-                const old=$('splitTx').value; $('splitTx').innerHTML='<option value="">Pilih transaksi</option>'+tx.filter(t=>t.type==='pengeluaran'&&splitMembers.some(m=>m.id===t.member_id)&&!splitRows.some(r=>r.transaction_id===t.id)).map(t=>`<option value="${esc(t.id)}">${esc(t.title)} · ${money(t.amount)}</option>`).join(''); $('splitTx').value=old; if(!$('splitTx').value)$('splitTx').value='';
-                $('splitList').innerHTML=splitReady?tx.filter(t=>rows.some(r=>r.transaction_id===t.id)).map(t=>{const group=rows.filter(r=>r.transaction_id===t.id), sum=splitSum(group), settled=splitSum(group.filter(r=>r.status==='lunas'));return `<div class="split-group"><h3>${esc(t.title)} · ${money(sum)}</h3><p class="muted">${esc(t.date)} · Pembayar: ${esc(splitMembers.find(m=>m.id===t.member_id)?.name||'Belum ditentukan')}</p>${Math.round(sum*100)!==Math.round(Number(t.amount)*100)?'<p role="alert">Nominal transaksi berubah. Periksa pembagian sebelum pelunasan.</p>':''}<div class="split-bar">${group.map((r,i)=>`<span style="width:${sum?Number(r.amount)/sum*100:0}%;background:${i%2?'#c5b4e1':'#81ab8a'}"></span>`).join('')}</div>${group.map(r=>`<div class="item"><div class="grow"><b>${esc(splitMembers.find(m=>m.id===r.member_id)?.name||'Penghuni')}</b><div><span class="bill-status ${r.status==='lunas'?'paid':'pending'}">${r.status==='lunas'?'Sudah dibayar':'Belum dibayar'}</span></div></div><b>${money(r.amount)}</b>${r.member_id===t.member_id||Number(r.amount)===0?'<small>Bagian otomatis lunas</small>':`<button class="secondary" onclick="toggleSplit('${esc(r.id)}')">${r.status==='lunas'?'Batalkan':'Tandai lunas'}</button>`}</div>`).join('')}<p>Progres: ${sum?Math.round(settled/sum*100):0}%</p><progress max="100" value="${sum?Math.round(settled/sum*100):0}" style="width:100%;accent-color:#287c50"></progress><button class="danger" onclick="deleteSplitGroup('${esc(t.id)}')">Hapus patungan</button></div>`;}).join('')||'<p class="muted">Belum ada patungan pada periode ini.</p>':'<p class="muted">Data patungan belum siap.</p>';splitPreview();
+                $('splitStats').innerHTML=[['ðŸ¤','Total patungan',money(total)],['âœ…','Sudah dibayar',money(paid)],['â³','Belum dibayar',money(total-paid)],['ðŸ“Š','Progres', (total?Math.round(paid/total*100):0)+'%']].map(x=>`<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${splitReady?x[2]:'â€”'}</b></div>`).join('');
+                const old=$('splitTx').value; $('splitTx').innerHTML='<option value="">Pilih transaksi</option>'+tx.filter(t=>t.type==='pengeluaran'&&splitMembers.some(m=>m.id===t.member_id)&&!splitRows.some(r=>r.transaction_id===t.id)).map(t=>`<option value="${esc(t.id)}">${esc(t.title)} Â· ${money(t.amount)}</option>`).join(''); $('splitTx').value=old; if(!$('splitTx').value)$('splitTx').value='';
+                $('splitList').innerHTML=splitReady?tx.filter(t=>rows.some(r=>r.transaction_id===t.id)).map(t=>{const group=rows.filter(r=>r.transaction_id===t.id), sum=splitSum(group), settled=splitSum(group.filter(r=>r.status==='lunas'));return `<div class="split-group"><h3>${esc(t.title)} Â· ${money(sum)}</h3><p class="muted">${esc(t.date)} Â· Pembayar: ${esc(splitMembers.find(m=>m.id===t.member_id)?.name||'Belum ditentukan')}</p>${Math.round(sum*100)!==Math.round(Number(t.amount)*100)?'<p role="alert">Nominal transaksi berubah. Periksa pembagian sebelum pelunasan.</p>':''}<div class="split-bar">${group.map((r,i)=>`<span style="width:${sum?Number(r.amount)/sum*100:0}%;background:${i%2?'#c5b4e1':'#81ab8a'}"></span>`).join('')}</div>${group.map(r=>`<div class="item"><div class="grow"><b>${esc(splitMembers.find(m=>m.id===r.member_id)?.name||'Penghuni')}</b><div><span class="bill-status ${r.status==='lunas'?'paid':'pending'}">${r.status==='lunas'?'Sudah dibayar':'Belum dibayar'}</span></div></div><b>${money(r.amount)}</b>${r.member_id===t.member_id||Number(r.amount)===0?'<small>Bagian otomatis lunas</small>':`<button class="secondary" onclick="toggleSplit('${esc(r.id)}')">${r.status==='lunas'?'Batalkan':'Tandai lunas'}</button>`}</div>`).join('')}<p>Progres: ${sum?Math.round(settled/sum*100):0}%</p><progress max="100" value="${sum?Math.round(settled/sum*100):0}" style="width:100%;accent-color:#287c50"></progress><button class="danger" onclick="deleteSplitGroup('${esc(t.id)}')">Hapus patungan</button></div>`;}).join('')||'<p class="muted">Belum ada patungan pada periode ini.</p>':'<p class="muted">Data patungan belum siap.</p>';splitPreview();
             }
             function renderDashboardSplits(rows,tx,total,paid){
                 const pct=total?Math.round(paid/total*100):0;
                 $('dashSplitStatus').textContent=$('splitStatus').textContent;
-                $('dashSplitStats').innerHTML=[['🤝','Total patungan',money(total)],['✅','Sudah dibayar',money(paid)],['⏳','Belum dibayar',money(total-paid)],['📊','Progres',pct+'%']].map(x=>`<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${splitReady?x[2]:'—'}</b></div>`).join('');
+                $('dashSplitStats').innerHTML=[['ðŸ¤','Total patungan',money(total)],['âœ…','Sudah dibayar',money(paid)],['â³','Belum dibayar',money(total-paid)],['ðŸ“Š','Progres',pct+'%']].map(x=>`<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${splitReady?x[2]:'â€”'}</b></div>`).join('');
                 $('dashSplitRing').style.setProperty('--p',(splitReady?pct:0)+'%');
-                $('dashSplitPct').textContent=splitReady?(total?pct+'%':'0%'):'—';
+                $('dashSplitPct').textContent=splitReady?(total?pct+'%':'0%'):'â€”';
                 $('dashSplitLegend').innerHTML=splitReady?(rows.length?`<p><span class="bill-status paid">Sudah dibayar</span><br><b>${money(paid)}</b></p><p style="margin-top:10px"><span class="bill-status pending">Belum dibayar</span><br><b>${money(total-paid)}</b></p>`:'<p class="muted">Belum ada patungan pada periode ini.</p>'):'<p class="muted">Data belum siap.</p>';
                 const debt=calculateDebt(rows,tx), el=$('dashSplitDebt');
                 if(!debt){el.textContent='Data utang belum siap.';return;}
                 const {a,b,ab,ba,invalid}=debt;
-                el.innerHTML=`<div class="dash-debt-line">${esc(a.name)} → ${esc(b.name)}: <b>${money(ab/100)}</b></div><div class="dash-debt-line">${esc(b.name)} → ${esc(a.name)}: <b>${money(ba/100)}</b></div><div class="dash-debt-net"><b>${ab===ba?'Tidak ada selisih utang':esc(ab>ba?a.name:b.name)+' → '+esc(ab>ba?b.name:a.name)+': '+money(Math.abs(ab-ba)/100)}</b></div><small>Simulasi utang bersih bulan terpilih; tidak otomatis melunasi catatan.</small>${invalid?'<p role="alert">'+invalid+' kelompok tidak konsisten, tidak dihitung dalam utang.</p>':''}`;
+                el.innerHTML=`<div class="dash-debt-line">${esc(a.name)} â†’ ${esc(b.name)}: <b>${money(ab/100)}</b></div><div class="dash-debt-line">${esc(b.name)} â†’ ${esc(a.name)}: <b>${money(ba/100)}</b></div><div class="dash-debt-net"><b>${ab===ba?'Tidak ada selisih utang':esc(ab>ba?a.name:b.name)+' â†’ '+esc(ab>ba?b.name:a.name)+': '+money(Math.abs(ab-ba)/100)}</b></div><small>Simulasi utang bersih bulan terpilih; tidak otomatis melunasi catatan.</small>${invalid?'<p role="alert">'+invalid+' kelompok tidak konsisten, tidak dihitung dalam utang.</p>':''}`;
             }
             let splitLoadVersion=0;
-            async function loadSplits(){const version=++splitLoadVersion;splitReady=false;$('splitStatus').textContent='Memuat patungan…';renderSplits();try{const result=await Promise.all(['expense_splits','transactions','members'].map(r=>needsApi('GET',null,null,r)));if(version!==splitLoadVersion)return;if(!result.every(Array.isArray))throw Error('Format data tidak valid');[splitRows,splitTxs,splitMembers]=result;splitRows=splitRows.map(r=>{const t=splitTxs.find(t=>t.id===r.transaction_id);return t?.member_id===r.member_id||Number(r.amount)===0?{...r,status:'lunas'}:r;});splitReady=true;$('splitStatus').textContent='Patungan: Supabase.';}catch(e){if(version!==splitLoadVersion)return;$('splitStatus').textContent='Gagal memuat: '+e.message;}renderSplits();}
+            async function loadSplits(){const version=++splitLoadVersion;splitReady=false;$('splitStatus').textContent='Memuat patunganâ€¦';renderSplits();try{const result=await Promise.all(['expense_splits','transactions','members'].map(r=>needsApi('GET',null,null,r)));if(version!==splitLoadVersion)return;if(!result.every(Array.isArray))throw Error('Format data tidak valid');[splitRows,splitTxs,splitMembers]=result;splitRows=splitRows.map(r=>{const t=splitTxs.find(t=>t.id===r.transaction_id);return t?.member_id===r.member_id||Number(r.amount)===0?{...r,status:'lunas'}:r;});splitReady=true;$('splitStatus').textContent='Patungan: Supabase.';}catch(e){if(version!==splitLoadVersion)return;$('splitStatus').textContent='Gagal memuat: '+e.message;}renderSplits();}
             $('splitMonth').onchange=()=>{if(!$('splitMonth').value){$('splitMonth').value=$('dashSplitMonth').value;return;}$('dashSplitMonth').value=$('splitMonth').value;renderSplits();}; $('dashSplitMonth').onchange=()=>{if(!$('dashSplitMonth').value){$('dashSplitMonth').value=$('splitMonth').value;return;}$('splitMonth').value=$('dashSplitMonth').value;renderSplits();}; $('splitTx').onchange=()=>{$('splitA').value='';$('splitB').value='';splitPreview();};$('splitMode').onchange=splitPreview;$('splitA').oninput=splitPreview;$('splitB').oninput=splitPreview;
             $('splitForm').onsubmit=async e=>{e.preventDefault();const {t,a,b,valid,custom}=splitPreview();if(!splitReady||splitBusy||!valid)return;splitBusy=true;splitPreview();try{await needsApi('POST',null,{transaction_id:t.id,member_ids:splitMembers.map(m=>m.id),mode:custom?'custom':'equal',...(custom?{amounts:[a,b]}:{})},'expense_splits');$('splitA').value='';$('splitB').value='';await loadSplits();}catch(e){alert(e.message);}finally{splitBusy=false;splitPreview();}};
             async function toggleSplit(id){if(splitBusy||!splitReady)return;const r=splitRows.find(x=>x.id===id);if(!r)return;const t=splitTxs.find(x=>x.id===r.transaction_id);if(!t||Math.round(splitSum(splitRows.filter(x=>x.transaction_id===r.transaction_id))*100)!==Math.round(Number(t.amount)*100)){alert('Nominal transaksi tidak sesuai pembagian.');return;}splitBusy=true;try{await needsApi('PATCH',id,{status:r.status==='lunas'?'belum_lunas':'lunas'},'expense_splits');await loadSplits();}catch(e){alert(e.message);}finally{splitBusy=false;splitPreview();}}
@@ -999,7 +1088,7 @@
             // Kalender dan inisialisasi
             const now = new Date();
             $('date').textContent = now.toLocaleDateString('id-ID', { dateStyle: 'full' });
-            $('month').textContent = '🗓 ' + now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+            $('month').textContent = 'ðŸ—“ ' + now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
             let cal = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(x => `<small>${x}</small>`).join('');
             for (let i = 0; i < (new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7; i++)
                 cal += '<span></span>';
