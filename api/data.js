@@ -84,14 +84,6 @@ export default async function handler(req, res) {
 
     res.setHeader("Cache-Control", "no-store");
 
-    // API hanya tersedia untuk pengembangan lokal
-    console.log("VERCEL_ENV:", process.env.VERCEL_ENV);
-    if (process.env.VERCEL_ENV !== "development") {
-        return res.status(403).json({
-            success: false,
-            message: "API belum tersedia secara publik."
-        });
-    }
 
     try {
 
