@@ -11,3 +11,4 @@ node_modules/
 
 # Log files
 *.log
+.vercel
