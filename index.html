@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kost Planner</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #f3f5f9;
+      color: #18243b;
+      font: 15px system-ui, sans-serif;
+    }
+
+    header {
+      padding: 32px max(5%, calc((100% - 1100px) / 2));
+      background: #17263e;
+      color: white;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 32px;
+    }
+
+    header p {
+      margin: 8px 0;
+      color: #b9c9de;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    .card,
+    section {
+      padding: 20px;
+      background: white;
+      border: 1px solid #e2e7ef;
+      border-radius: 16px;
+    }
+
+    small {
+      color: #65748b;
+    }
+
+    .number {
+      margin-top: 8px;
+      font-size: 25px;
+      font-weight: 750;
+    }
+
+    section {
+      margin-top: 18px;
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      font-size: 19px;
+    }
+
+    input,
+    select,
+    button {
+      min-width: 0;
+      padding: 10px;
+      font: inherit;
+      border: 1px solid #d8dfeb;
+      border-radius: 9px;
+    }
+
+    input,
+    select {
+      background: white;
+      color: #18243b;
+    }
+
+    button {
+      border: 0;
+      background: #176b61;
+      color: white;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #e9eef5;
+      color: #26364d;
+    }
+
+    button.danger {
+      background: #fff0ef;
+      color: #a52b26;
+    }
+
+    form,
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    form > * {
+      flex: 1 1 130px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: #53627a;
+      font-size: 13px;
+    }
+
+    .bar {
+      height: 10px;
+      margin-top: 12px;
+      overflow: hidden;
+      background: #e5ebe9;
+      border-radius: 10px;
+    }
+
+    .bar div {
+      height: 100%;
+      background: #249986;
+      transition: width 0.2s;
+    }
+
+    .tablewrap {
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap;
+    }
+
+    th,
+    td {
+      padding: 12px 8px;
+      text-align: left;
+      border-bottom: 1px solid #e9edf3;
+    }
+
+    th {
+      color: #65748b;
+      font-size: 12px;
+    }
+
+    td button {
+      margin-right: 5px;
+      padding: 7px 10px;
+    }
+
+    .toolbar {
+      margin-bottom: 12px;
+    }
+
+    .toolbar input {
+      flex: 1;
+    }
+
+    footer {
+      padding: 24px;
+      color: #65748b;
+      text-align: center;
+    }
+
+    #notice {
+      color: #a52b26;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        padding: 24px 16px;
+      }
+
+      .card,
+      section {
+        padding: 14px;
+      }
+
+      .number {
+        font-size: 21px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <small style="color:#a5d9cf">PERSONAL SPACE / JANUARI 2027</small>
+    <h1>Kost Planner</h1>
+    <p>Persiapkan tempat tinggal baru, satu kebutuhan setiap waktu.</p>
+  </header>
+
+  <main>
+    <div class="stats">
+      <div class="card">
+        <small>Total jenis barang</small>
+        <div class="number" id="count"></div>
+      </div>
+      <div class="card">
+        <small>Estimasi total belanja</small>
+        <div class="number" id="total"></div>
+      </div>
+      <div class="card">
+        <small>Sudah dibelanjakan (estimasi)</small>
+        <div class="number" id="spent"></div>
+      </div>
+      <div class="card">
+        <small>Sisa anggaran setelah rencana</small>
+        <div class="number" id="remaining"></div>
+      </div>
+    </div>
+
+    <section>
+      <h2>Anggaran &amp; progres</h2>
+      <label>
+        Anggaran belanja (Rp)
+        <input id="budget" type="number" min="0" step="1" placeholder="Masukkan anggaran">
+      </label>
+      <p id="progress"></p>
+      <div class="bar">
+        <div id="fill"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2 id="formtitle">Tambah kebutuhan</h2>
+      <form id="form">
+        <label>
+          Nama barang
+          <input id="name" required maxlength="100" placeholder="Contoh: Bantal">
+        </label>
+        <label>
+          Kategori
+          <select id="category"></select>
+        </label>
+        <label>
+          Harga satuan (Rp)
+          <input id="price" type="number" min="0" step="1" required value="0">
+        </label>
+        <label>
+          Jumlah
+          <input id="qty" type="number" min="1" step="1" required value="1">
+        </label>
+        <label>
+          Prioritas
+          <select id="priority">
+            <option>Wajib</option>
+            <option>Penting</option>
+            <option>Opsional</option>
+          </select>
+        </label>
+        <label>
+          Status
+          <select id="status">
+            <option>Belum dibeli</option>
+            <option>Sudah dibeli</option>
+            <option>Sudah tersedia</option>
+          </select>
+        </label>
+        <button type="submit" id="save">+ Tambah barang</button>
+        <button type="button" class="secondary" id="cancel" hidden>Batal</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Daftar kebutuhan</h2>
+      <div class="toolbar">
+        <input id="search" placeholder="Cari barang…">
+        <select id="filter">
+          <option value="">Semua status</option>
+          <option>Belum dibeli</option>
+          <option>Sudah dibeli</option>
+          <option>Sudah tersedia</option>
+        </select>
+        <button class="secondary" id="export">Ekspor CSV</button>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Barang</th>
+              <th>Kategori</th>
+              <th>Jumlah</th>
+              <th>Harga satuan</th>
+              <th>Subtotal</th>
+              <th>Prioritas</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p id="empty" hidden>Belum ada barang yang cocok.</p>
+      <p id="notice"></p>
+    </section>
+  </main>
+
+  <footer>Kost Planner • Data disimpan di browser perangkat ini.</footer>
+
+  <script>
+    const get = (id) => document.getElementById(id);
+
+    const categories = [
+      "Tidur",
+      "Mandi",
+      "Dapur",
+      "Kuliah",
+      "Elektronik",
+      "Kebersihan",
+      "Lainnya"
+    ];
+
+    const statuses = [
+      "Belum dibeli",
+      "Sudah dibeli",
+      "Sudah tersedia"
+    ];
+
+    const storageKey = "kost-planner-v1";
+    let data = { budget: 0, items: [] };
+    let editingId = null;
+
+    try {
+      const savedData = localStorage.getItem(storageKey);
+      if (savedData) {
+        data = JSON.parse(savedData);
+      }
+    } catch (error) {
+      data = { budget: 0, items: [] };
+    }
+
+    const money = (value) =>
+      new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0
+      }).format(value);
+
+    categories.forEach((category) => {
+      get("category").add(new Option(category, category));
+    });
+
+    get("budget").value = data.budget || "";
+
+    function persist() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(data));
+        get("notice").textContent = "";
+      } catch (error) {
+        get("notice").textContent =
+          "Penyimpanan gagal. Ekspor data sebelum menutup halaman.";
+      }
+      render();
+    }
+
+    function render() {
+      let total = 0;
+      let spent = 0;
+      let readyCount = 0;
+
+      data.items.forEach((item) => {
+        const subtotal = item.price * item.qty;
+
+        if (item.status !== "Sudah tersedia") {
+          total += subtotal;
+        }
+
+        if (item.status === "Sudah dibeli") {
+          spent += subtotal;
+        }
+
+        if (item.status !== "Belum dibeli") {
+          readyCount++;
+        }
+      });
+
+      get("count").textContent = data.items.length;
+      get("total").textContent = money(total);
+      get("spent").textContent = money(spent);
+      get("remaining").textContent = data.budget
+        ? money(data.budget - total)
+        : "Belum diatur";
+      get("remaining").style.color =
+        data.budget && data.budget < total ? "#b22c26" : "";
+
+      const progress = data.items.length
+        ? Math.round((readyCount / data.items.length) * 100)
+        : 0;
+
+      get("progress").textContent =
+        `${readyCount} dari ${data.items.length} jenis barang siap • ${progress}%`;
+      get("fill").style.width = `${progress}%`;
+
+      const rows = get("rows");
+      rows.replaceChildren();
+
+      const searchText = get("search").value.toLowerCase();
+      const statusFilter = get("filter").value;
+      const visibleItems = data.items.filter((item) =>
+        item.name.toLowerCase().includes(searchText) &&
+        (!statusFilter || item.status === statusFilter)
+      );
+
+      get("empty").hidden = visibleItems.length > 0;
+
+      visibleItems.forEach((item) => {
+        const row = document.createElement("tr");
+        const baseValues = [
+          item.name,
+          item.category,
+          item.qty,
+          money(item.price),
+          money(item.price * item.qty),
+          item.priority
+        ];
+
+        baseValues.forEach((value) => {
+          const cell = row.insertCell();
+          cell.textContent = value;
+        });
+
+        const statusSelect = document.createElement("select");
+        statuses.forEach((status) => {
+          statusSelect.add(new Option(status, status));
+        });
+        statusSelect.value = item.status;
+        statusSelect.onchange = () => {
+          item.status = statusSelect.value;
+          persist();
+        };
+        row.insertCell().append(statusSelect);
+
+        const actionCell = row.insertCell();
+
+        const editButton = document.createElement("button");
+        editButton.textContent = "Edit";
+        editButton.className = "secondary";
+        editButton.onclick = () => editItem(item);
+        actionCell.append(editButton);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "Hapus";
+        deleteButton.className = "danger";
+        deleteButton.onclick = () => {
+          if (confirm(`Hapus ${item.name}?`)) {
+            data.items = data.items.filter((candidate) =>
+              candidate.id !== item.id
+            );
+
+            if (editingId === item.id) {
+              resetForm();
+            }
+
+            persist();
+          }
+        };
+        actionCell.append(deleteButton);
+
+        rows.append(row);
+      });
+    }
+
+    function editItem(item) {
+      editingId = item.id;
+
+      ["name", "category", "price", "qty", "priority", "status"].forEach(
+        (field) => {
+          get(field).value = item[field];
+        }
+      );
+
+      get("formtitle").textContent = "Edit kebutuhan";
+      get("save").textContent = "Simpan perubahan";
+      get("cancel").hidden = false;
+      get("form").scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+    }
+
+    function resetForm() {
+      editingId = null;
+      get("form").reset();
+      get("formtitle").textContent = "Tambah kebutuhan";
+      get("save").textContent = "+ Tambah barang";
+      get("cancel").hidden = true;
+    }
+
+    get("cancel").onclick = resetForm;
+
+    get("form").onsubmit = (event) => {
+      event.preventDefault();
+
+      const item = {
+        id: editingId || `${Date.now()}${Math.random()}`,
+        name: get("name").value.trim(),
+        category: get("category").value,
+        price: Number(get("price").value),
+        qty: Number(get("qty").value),
+        priority: get("priority").value,
+        status: get("status").value
+      };
+
+      if (!item.name) {
+        return;
+      }
+
+      if (editingId) {
+        data.items = data.items.map((candidate) =>
+          candidate.id === editingId ? item : candidate
+        );
+      } else {
+        data.items.push(item);
+      }
+
+      resetForm();
+      persist();
+    };
+
+    get("budget").oninput = () => {
+      data.budget = Math.max(0, Number(get("budget").value) || 0);
+      persist();
+    };
+
+    get("search").oninput = render;
+    get("filter").onchange = render;
+
+    get("export").onclick = () => {
+      const escapeCsv = (value) => {
+        let text = String(value);
+
+        if (/^[=+\-@]/.test(text)) {
+          text = `'${text}`;
+        }
+
+        return `"${text.replaceAll('"', '""')}"`;
+      };
+
+      const rows = [
+        ["Barang", "Kategori", "Jumlah", "Harga satuan", "Subtotal", "Prioritas", "Status"],
+        ...data.items.map((item) => [
+          item.name,
+          item.category,
+          item.qty,
+          item.price,
+          item.qty * item.price,
+          item.priority,
+          item.status
+        ])
+      ];
+
+      const csv = rows
+        .map((row) => row.map(escapeCsv).join(","))
+        .join("\r\n");
+
+      const url = URL.createObjectURL(
+        new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" })
+      );
+
+      const downloadLink = document.createElement("a");
+      downloadLink.href = url;
+      downloadLink.download = "kebutuhan-kost.csv";
+      downloadLink.click();
+
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    render();
+  </script>
+</body>
+</html>
