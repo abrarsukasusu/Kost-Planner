@@ -389,6 +389,7 @@
             body.dark .bill-status.pending { background:#78350f; color:#fef3c7; }
             body.dark .bill-status.late { background:#7f1d1d; color:#fecaca; }
             .paid-bill-heading { margin:14px 0 4px; font-size:13px; font-weight:700; }
+ .split-bar{display:flex;height:12px;border-radius:20px;overflow:hidden;background:#ddd;margin:12px 0}.split-group{padding:14px 0;border-bottom:1px solid #8884}.split-group:last-child{border:0}.split-group .item{flex-wrap:wrap}.split-group button{white-space:normal} #splitCustom[hidden]{display:none}
         </style>
     </head>
     <body>
@@ -400,6 +401,7 @@
                 <button data-page="needs">🛒 Kebutuhan</button>
                 <button data-page="finance">💸 Keuangan</button>
                 <button data-page="bills">📅 Tagihan</button>
+                <button data-page="splits">🤝 Patungan</button>
                 <button data-page="settings">⚙ Pengaturan</button>
             </nav>
             <div class="sideart">
@@ -524,7 +526,12 @@
                 <div class="card"><h2>Progres pembayaran</h2><progress id="billProgress" max="100" value="0" style="width:100%;height:24px;accent-color:#287c50"></progress><p id="billProgressText"></p></div>
                 <div class="card" style="margin-top:18px"><h2>Daftar tagihan</h2><div id="billsList"></div></div>
             </section>
-            <!-- Halaman: settings -->
+            <section id="splits" class="page" hidden>
+<h1>🤝 Patungan Kost</h1><div class="toolbar"><input type="month" id="splitMonth" min="2000-01" max="2100-12"><button onclick="loadSplits()">Muat ulang</button></div>
+<p id="splitStatus" role="status" class="muted"></p><div class="stats" id="splitStats"></div>
+<div class="card"><h2>Buat patungan</h2><form id="splitForm"><label>Transaksi pengeluaran<select id="splitTx" required></select></label><p id="splitPayer" class="muted"></p><label>Metode<select id="splitMode"><option value="equal">50:50</option><option value="custom">Nominal khusus</option></select></label><div id="splitCustom" hidden><label id="splitName1"></label><input id="splitA" data-money inputmode="decimal"><label id="splitName2"></label><input id="splitB" data-money inputmode="decimal"></div><p id="splitPreview" role="status"></p><button type="submit" id="splitSave">+ Buat Patungan</button></form></div>
+<div class="card" style="margin-top:18px"><h2>Riwayat patungan</h2><div id="splitList"></div></div></section>
+<!-- Halaman: settings -->
             <section id="settings" class="page" hidden>
                 <h1>Pengaturan</h1>
                 <div class="card">
@@ -736,6 +743,7 @@
                 try { localStorage.setItem(lastPageKey, page); } catch (_) {}
                 if (page === 'finance') renderFinance();
                 if (page === 'bills') renderBills();
+                if (page === 'splits') loadSplits();
             }
             $('nav').onclick = e => {
                 const b = e.target.closest('button[data-page]');
@@ -896,6 +904,34 @@
                 if(busy||!billsReady)return;busy=true;
                 try{await needsApi('DELETE',id,null,'bills');await loadBills();}catch(e){alert('Gagal menghapus: '+e.message);}finally{busy=false;}
             }
+
+
+            let splitRows=[], splitTxs=[], splitMembers=[], splitReady=false, splitBusy=false;
+            $('splitMonth').value=localDate(new Date()).slice(0,7);
+            const splitSum=rows=>rows.reduce((a,r)=>a+Math.round(Number(r.amount)*100),0)/100;
+            const splitSelected=()=>splitTxs.find(t=>t.id===$('splitTx').value);
+            function splitPreview(){
+                const t=splitSelected(), custom=$('splitMode').value==='custom';
+                $('splitCustom').hidden=!custom;
+                $('splitName1').textContent=splitMembers[0]?.name||'Penghuni 1';$('splitName2').textContent=splitMembers[1]?.name||'Penghuni 2';
+                const cents=Math.round(Number(t?.amount||0)*100), a=custom?parseMoney($('splitA').value):Math.floor(cents/2)/100,b=custom?parseMoney($('splitB').value):(cents-Math.floor(cents/2))/100;
+                const valid=!!t&&splitMembers.length===2&&Number.isFinite(a)&&Number.isFinite(b)&&a>=0&&b>=0&&Math.round(a*100)+Math.round(b*100)===cents&&(!custom||($('splitA').value!==''&&$('splitB').value!==''));
+                $('splitPayer').textContent=t?'Pembayar transaksi: '+(splitMembers.find(m=>m.id===t.member_id)?.name||'Belum ditentukan'):'';
+                $('splitPreview').textContent=t?money(a)+' + '+money(b)+' / '+money(t.amount)+(valid?'':' • Periksa nominal pembagian.'):'Pilih transaksi yang belum memiliki patungan.';
+                $('splitSave').disabled=!splitReady||splitBusy||!valid;
+                return {t,a,b,valid,custom};
+            }
+            function renderSplits(){
+                const period=$('splitMonth').value, tx=splitTxs.filter(t=>t.date.startsWith(period)), ids=new Set(tx.map(t=>t.id)), rows=splitRows.filter(r=>ids.has(r.transaction_id)), total=splitSum(rows), paid=splitSum(rows.filter(r=>r.status==='lunas'));
+                $('splitStats').innerHTML=[['🤝','Total patungan',money(total)],['✅','Sudah dibayar',money(paid)],['⏳','Belum dibayar',money(total-paid)],['📊','Progres', (total?Math.round(paid/total*100):0)+'%']].map(x=>`<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${splitReady?x[2]:'—'}</b></div>`).join('');
+                const old=$('splitTx').value; $('splitTx').innerHTML='<option value="">Pilih transaksi</option>'+tx.filter(t=>t.type==='pengeluaran'&&!splitRows.some(r=>r.transaction_id===t.id)).map(t=>`<option value="${esc(t.id)}">${esc(t.title)} · ${money(t.amount)}</option>`).join(''); $('splitTx').value=old; if(!$('splitTx').value)$('splitTx').value='';
+                $('splitList').innerHTML=splitReady?tx.filter(t=>rows.some(r=>r.transaction_id===t.id)).map(t=>{const group=rows.filter(r=>r.transaction_id===t.id), sum=splitSum(group), settled=splitSum(group.filter(r=>r.status==='lunas'));return `<div class="split-group"><h3>${esc(t.title)} · ${money(sum)}</h3><p class="muted">${esc(t.date)} · Pembayar: ${esc(splitMembers.find(m=>m.id===t.member_id)?.name||'Belum ditentukan')}</p>${Math.round(sum*100)!==Math.round(Number(t.amount)*100)?'<p role="alert">Nominal transaksi berubah. Periksa pembagian sebelum pelunasan.</p>':''}<div class="split-bar">${group.map((r,i)=>`<span style="width:${sum?Number(r.amount)/sum*100:0}%;background:${i%2?'#c5b4e1':'#81ab8a'}"></span>`).join('')}</div>${group.map(r=>`<div class="item"><div class="grow"><b>${esc(splitMembers.find(m=>m.id===r.member_id)?.name||'Penghuni')}</b><div><span class="bill-status ${r.status==='lunas'?'paid':'pending'}">${r.status==='lunas'?'Sudah dibayar':'Belum dibayar'}</span></div></div><b>${money(r.amount)}</b><button class="secondary" onclick="toggleSplit('${esc(r.id)}')">${r.status==='lunas'?'Batalkan':'Tandai lunas'}</button></div>`).join('')}<p>Progres: ${sum?Math.round(settled/sum*100):0}%</p><progress max="100" value="${sum?Math.round(settled/sum*100):0}" style="width:100%;accent-color:#287c50"></progress><button class="danger" onclick="deleteSplitGroup('${esc(t.id)}')">Hapus patungan</button></div>`;}).join('')||'<p class="muted">Belum ada patungan pada periode ini.</p>':'<p class="muted">Data patungan belum siap.</p>';splitPreview();
+            }
+            async function loadSplits(){splitReady=false;$('splitStatus').textContent='Memuat patungan…';renderSplits();try{const result=await Promise.all(['expense_splits','transactions','members'].map(r=>needsApi('GET',null,null,r)));if(!result.every(Array.isArray))throw Error('Format data tidak valid');[splitRows,splitTxs,splitMembers]=result;splitReady=true;$('splitStatus').textContent='Patungan: Supabase.';}catch(e){$('splitStatus').textContent='Gagal memuat: '+e.message;}renderSplits();}
+            $('splitMonth').onchange=renderSplits; $('splitTx').onchange=()=>{$('splitA').value='';$('splitB').value='';splitPreview();};$('splitMode').onchange=splitPreview;$('splitA').oninput=splitPreview;$('splitB').oninput=splitPreview;
+            $('splitForm').onsubmit=async e=>{e.preventDefault();const {t,a,b,valid,custom}=splitPreview();if(!splitReady||splitBusy||!valid)return;splitBusy=true;splitPreview();try{await needsApi('POST',null,{transaction_id:t.id,member_ids:splitMembers.map(m=>m.id),mode:custom?'custom':'equal',...(custom?{amounts:[a,b]}:{})},'expense_splits');$('splitA').value='';$('splitB').value='';await loadSplits();}catch(e){alert(e.message);}finally{splitBusy=false;splitPreview();}};
+            async function toggleSplit(id){if(splitBusy||!splitReady)return;const r=splitRows.find(x=>x.id===id);if(!r)return;const t=splitTxs.find(x=>x.id===r.transaction_id);if(!t||Math.round(splitSum(splitRows.filter(x=>x.transaction_id===r.transaction_id))*100)!==Math.round(Number(t.amount)*100)){alert('Nominal transaksi tidak sesuai pembagian.');return;}splitBusy=true;try{await needsApi('PATCH',id,{status:r.status==='lunas'?'belum_lunas':'lunas'},'expense_splits');await loadSplits();}catch(e){alert(e.message);}finally{splitBusy=false;splitPreview();}}
+            async function deleteSplitGroup(id){if(splitBusy||!splitReady||!confirm('Hapus pembagian patungan? Transaksi induk tetap tersimpan.'))return;splitBusy=true;try{const response=await fetch('/api/data?resource=expense_splits&transaction_id='+encodeURIComponent(id),{method:'DELETE'});const result=await response.json();if(!response.ok||!result.success)throw Error(result.message||'Gagal menghapus');await loadSplits();}catch(e){alert(e.message);}finally{splitBusy=false;splitPreview();}}
 
             // Kalender dan inisialisasi
             const now = new Date();
