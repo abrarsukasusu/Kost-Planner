@@ -530,7 +530,7 @@
                     </form>
                 </div>
             </section>
-            <p class="notice">Mode lokal • Data tersimpan pada browser ini, belum tersinkron ke Supabase.</p>
+            <p class="notice" id="syncStatus" role="status">Menghubungkan kebutuhan ke Supabase…</p>
         </main>
         <dialog id="modal">
             <form id="entry">
@@ -540,7 +540,7 @@
                 </div>
                 <div class="actions">
                     <button type="submit">Simpan</button>
-                    <button type="button" class="secondary" onclick="modal.close()">Batal</button>
+                    <button type="button" class="secondary" onclick="if (!busy) modal.close()">Batal</button>
                 </div>
             </form>
         </dialog>
@@ -554,18 +554,69 @@
                 Object.assign(data, JSON.parse(localStorage.getItem('kost-cozy-v1') || '{}'));
             }
             catch { }
-            function save() { localStorage.setItem('kost-cozy-v1', JSON.stringify(data)); render(); }
+            // Data kebutuhan lama tetap dicadangkan; tidak diunggah otomatis.
+            const legacyNeeds = Array.isArray(data.needs) ? data.needs : [];
+            data.needs = [];
+            let needsReady = false, busy = false;
+            function save() {
+                localStorage.setItem('kost-cozy-v1', JSON.stringify({ ...data, needs: legacyNeeds }));
+                render();
+            }
+
+            // API lokal: secret key hanya berada di backend.
+            async function needsApi(method = 'GET', id, body) {
+                const url = '/api/data?resource=needs' + (id ? '&id=' + encodeURIComponent(id) : '');
+                const options = { method, cache: 'no-store' };
+                if (body) {
+                    options.headers = { 'Content-Type': 'application/json' };
+                    options.body = JSON.stringify(body);
+                }
+                const response = await fetch(url, options);
+                const result = await response.json();
+                if (!response.ok || result.success !== true) {
+                    throw new Error(result.message || 'Permintaan API gagal.');
+                }
+                return result.data;
+            }
+            const labels = {
+                wajib: 'Wajib', penting: 'Penting', opsional: 'Opsional',
+                belum_dibeli: 'Belum dibeli', sudah_dibeli: 'Sudah dibeli',
+                sudah_tersedia: 'Sudah tersedia', bersama: 'Bersama', pribadi: 'Pribadi'
+            };
+            const toCode = value => value.toLowerCase().replace(/ /g, '_');
+            function fromDatabase(row) {
+                return { ...row, price: Number(row.price), quantity: Number(row.quantity),
+                    priority: labels[row.priority] || row.priority,
+                    status: labels[row.status] || row.status,
+                    ownership: labels[row.ownership] || 'Bersama',
+                    category: 'Belum terhubung', member: 'Belum ditentukan' };
+            }
+            async function loadNeeds() {
+                try {
+                    const rows = await needsApi();
+                    if (!Array.isArray(rows)) throw new Error('Format data tidak sesuai.');
+                    data.needs = rows.map(fromDatabase);
+                    needsReady = true;
+                    $('syncStatus').textContent = 'Kebutuhan: Supabase • Keuangan, tagihan dan pengaturan: lokal.' +
+                        (legacyNeeds.length ? ' Data kebutuhan lama masih dicadangkan di browser.' : '');
+                } catch (error) {
+                    needsReady = false;
+                    $('syncStatus').textContent = 'Koneksi kebutuhan gagal: ' + error.message + ' — muat ulang halaman.';
+                }
+                render();
+            }
 
             // Kategori dan ikon barang
             const categories = ['Tidur', 'Mandi', 'Dapur', 'Kuliah', 'Elektronik', 'Kebersihan', 'Lainnya'];
             const icons = ['🛏️', '🧴', '🍳', '📚', '🔌', '🧹', '📦'];
             const modal = $('modal');
+            modal.addEventListener('cancel', e => { if (busy) e.preventDefault(); });
             let kind, edit;
             const field = (label, name, type = 'text', extra = '') => `<label>${label}<input name="${name}" type="${type}" ${extra} required></label>`;
             const select = (label, name, options) => `<label>${label}<select name="${name}">${options.map(v => `<option>${esc(v)}</option>`).join('')}</select></label>`;
 
             // Form tambah dan edit data
-            function openForm(k, id) { kind = k; edit = id; const row = data[k].find(x => x.id === id); $('formTitle').textContent = (row ? 'Edit ' : 'Tambah ') + ({ needs: 'kebutuhan', finance: 'transaksi', bills: 'tagihan' }[k]); $('fields').innerHTML = field('Nama', 'name') + (k === 'needs' ? select('Kategori', 'category', categories) + field('Jumlah', 'quantity', 'number', 'min="1" value="1" step="1"') + field('Harga satuan', 'price', 'number', 'min="0"') + select('Prioritas', 'priority', ['Wajib', 'Penting', 'Opsional']) + select('Kepemilikan', 'ownership', ['Bersama', 'Pribadi']) + select('Penanggung jawab', 'member', [data.one, data.two]) + select('Status', 'status', ['Belum dibeli', 'Sudah dibeli', 'Sudah tersedia']) : field('Nominal', 'price', 'number', 'min="0"') + field('Tanggal', 'date', 'date') + (k === 'finance' ? select('Jenis', 'type', ['Pengeluaran', 'Pemasukan']) + select('Penghuni', 'member', [data.one, data.two]) : select('Status', 'status', ['Belum bayar', 'Lunas']))); if (row)
+            function openForm(k, id) { if (busy) return; if (k === 'needs' && !needsReady) { alert('API kebutuhan belum siap. Muat ulang halaman.'); return; } kind = k; edit = id; const row = data[k].find(x => x.id === id); $('formTitle').textContent = (row ? 'Edit ' : 'Tambah ') + ({ needs: 'kebutuhan', finance: 'transaksi', bills: 'tagihan' }[k]); $('fields').innerHTML = field('Nama', 'name') + (k === 'needs' ? field('Jumlah', 'quantity', 'number', 'min="1" value="1" step="1"') + field('Harga satuan', 'price', 'number', 'min="0"') + select('Prioritas', 'priority', ['Wajib', 'Penting', 'Opsional']) + select('Kepemilikan', 'ownership', ['Bersama', 'Pribadi']) + select('Status', 'status', ['Belum dibeli', 'Sudah dibeli', 'Sudah tersedia']) : field('Nominal', 'price', 'number', 'min="0"') + field('Tanggal', 'date', 'date') + (k === 'finance' ? select('Jenis', 'type', ['Pengeluaran', 'Pemasukan']) + select('Penghuni', 'member', [data.one, data.two]) : select('Status', 'status', ['Belum bayar', 'Lunas']))); if (row)
                 for (const [key, val] of Object.entries(row)) {
                     const el = $('entry').elements.namedItem(key);
                     if (el)
@@ -573,20 +624,54 @@
                 } modal.showModal(); }
 
             // Penyimpanan formulir
-            $('entry').onsubmit = e => { e.preventDefault(); const row = Object.fromEntries(new FormData(e.target)); row.price = Number(row.price); if (kind === 'needs')
-                row.quantity = Number(row.quantity); row.id = edit || crypto.randomUUID(); if (edit)
-                data[kind] = data[kind].map(x => x.id === edit ? row : x);
-            else
-                data[kind].unshift(row); modal.close(); save(); };
+            $('entry').onsubmit = async e => {
+                e.preventDefault();
+                if (busy) return;
+                const row = Object.fromEntries(new FormData(e.target));
+                row.price = Number(row.price);
+                if (kind === 'needs') {
+                    if (!needsReady) return;
+                    busy = true;
+                    const button = e.target.querySelector('[type="submit"]');
+                    button.disabled = true;
+                    try {
+                        const payload = {
+                            name: row.name.trim(), quantity: Number(row.quantity),
+                            price: row.price, priority: toCode(row.priority),
+                            status: toCode(row.status), ownership: toCode(row.ownership)
+                        };
+                        if (!payload.name) throw new Error('Nama barang wajib diisi.');
+                        await needsApi(edit ? 'PATCH' : 'POST', edit, payload);
+                        modal.close();
+                        await loadNeeds();
+                    } catch (error) { alert('Gagal menyimpan: ' + error.message); }
+                    finally { busy = false; button.disabled = false; }
+                    return;
+                }
+                row.id = edit || crypto.randomUUID();
+                if (edit) data[kind] = data[kind].map(x => x.id === edit ? row : x);
+                else data[kind].unshift(row);
+                modal.close();
+                save();
+            };
 
             // Penghapusan data
-            function remove(k, id) { if (confirm('Hapus data ini?')) {
+            async function remove(k, id) {
+                if (busy || !confirm('Hapus data ini?')) return;
+                if (k === 'needs') {
+                    if (!needsReady) return;
+                    busy = true;
+                    try { await needsApi('DELETE', id); await loadNeeds(); }
+                    catch (error) { alert('Gagal menghapus: ' + error.message); }
+                    finally { busy = false; }
+                    return;
+                }
                 data[k] = data[k].filter(x => x.id !== id);
                 save();
-            } }
+            }
 
             // Komponen daftar barang dan transaksi
-            function rows(k, arr, actions = true) { return arr.length ? arr.map(x => `<div class="item"><span class="emoji">${k === 'needs' ? icons[categories.indexOf(x.category)] || '📦' : k === 'finance' ? '💸' : '📅'}</span><div class="grow"><b>${esc(x.name)}</b><div class="tag">${esc(k === 'needs' ? `${x.category} · ${x.ownership} · ${x.member} · ${x.priority} · ${x.status}` : k === 'finance' ? `${x.type} · ${x.member} · ${x.date}` : `${x.date} · ${x.status}`)}</div></div><b>${money(x.price * (x.quantity || 1))}</b>${actions ? `<button onclick="openForm('${k}','${x.id}')">✎</button><button class="danger" onclick="remove('${k}','${x.id}')">×</button>` : ''}</div>`).join('') : '<p class="muted">Belum ada data. Yuk, mulai tambahkan!</p>'; }
+            function rows(k, arr, actions = true) { return arr.length ? arr.map(x => `<div class="item"><span class="emoji">${k === 'needs' ? icons[categories.indexOf(x.category)] || '📦' : k === 'finance' ? '💸' : '📅'}</span><div class="grow"><b>${esc(x.name)}</b><div class="tag">${esc(k === 'needs' ? `${x.ownership} · ${x.priority} · ${x.status}` : k === 'finance' ? `${x.type} · ${x.member} · ${x.date}` : `${x.date} · ${x.status}`)}</div></div><b>${money(x.price * (x.quantity || 1))}</b>${actions ? `<button onclick="openForm('${k}','${x.id}')">✎</button><button class="danger" onclick="remove('${k}','${x.id}')">×</button>` : ''}</div>`).join('') : '<p class="muted">Belum ada data. Yuk, mulai tambahkan!</p>'; }
 
             // Render dashboard dan seluruh daftar
             function render() { document.body.classList.toggle('dark', data.dark); const total = data.needs.reduce((a, x) => a + x.price * x.quantity, 0), done = data.needs.filter(x => x.status !== 'Belum dibeli').length, spent = data.needs.filter(x => x.status === 'Sudah dibeli').reduce((a, x) => a + x.price * x.quantity, 0), p = data.needs.length ? Math.round(done / data.needs.length * 100) : 0, shared = data.needs.filter(x => x.ownership === 'Bersama').reduce((a, x) => a + x.price * x.quantity, 0); $('stats').innerHTML = [['🛒', 'Total kebutuhan', data.needs.length + ' barang'], ['👛', 'Estimasi biaya', money(total)], ['✅', 'Sudah terpenuhi', done + ' barang'], ['🪙', 'Sisa anggaran belanja', money(data.budget - spent)]].map(x => `<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${x[2]}</b></div>`).join(''); $('ring').style.setProperty('--p', p + '%'); $('percent').textContent = p + '%'; $('progress').textContent = `${done} dari ${data.needs.length} kebutuhan terpenuhi`; $('shares').innerHTML = `<p>${esc(data.one)}<br><b>${money(shared / 2)}</b></p><p>${esc(data.two)}<br><b>${money(shared / 2)}</b></p>`; $('recent').innerHTML = rows('needs', data.needs.slice(0, 3), false); $('upcoming').innerHTML = rows('bills', data.bills.filter(x => x.status !== 'Lunas').sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3), false); $('needsList').innerHTML = rows('needs', data.needs.filter(x => x.name.toLowerCase().includes($('search').value.toLowerCase()))); $('financeList').innerHTML = `<h2>Saldo transaksi: ${money(data.finance.reduce((a, x) => a + (x.type === 'Pemasukan' ? x.price : -x.price), 0))}</h2>` + rows('finance', data.finance); $('billsList').innerHTML = rows('bills', data.bills); $('countdown').textContent = Math.max(0, Math.ceil((new Date(data.move + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 86400000)) + ' hari menuju pindahan'; }
@@ -613,6 +698,7 @@
                 cal += `<span class="${i === now.getDate() ? 'today' : ''}">${i}</span>`;
             $('calendar').innerHTML = cal;
             render();
+            loadNeeds();
         </script>
     </body>
 </html>
