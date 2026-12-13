@@ -499,13 +499,13 @@
             </section>
             <!-- Halaman: finance -->
             <section id="finance" class="page" hidden>
-                <h1>Keuangan</h1>
-                <div class="toolbar">
-                    <button onclick="openForm('finance')">+ Transaksi</button>
-                </div>
-                <div class="card" id="financeList">
-                </div>
-            </section>
+<h1>💰 Keuangan Kost</h1>
+<div class="toolbar"><input type="month" id="financeMonth" min="2000-01" max="2100-12"><button onclick="openForm('finance')">+ Transaksi</button><button onclick="openBudget()">Atur anggaran</button><button class="secondary" onclick="loadFinance()">Muat ulang</button></div>
+<p id="financeStatus" class="muted" role="status"></p>
+<div class="stats" id="financeStats"></div>
+<div class="grid"><div class="card"><h2>Penggunaan anggaran</h2><p id="budgetText"></p><progress id="budgetProgress" max="100" value="0" style="width:100%;height:24px;accent-color:#287c50"></progress><p id="budgetRemaining"></p><button class="danger" id="deleteBudget" onclick="removeBudget()" hidden>Hapus anggaran</button></div><div class="card"><h2>Pengeluaran per kategori</h2><div id="chartWrap" style="position:relative;height:230px"><canvas id="expenseChart"></canvas></div><div id="expenseLegend"></div></div></div>
+<div class="card" style="margin-top:18px"><h2>Riwayat transaksi</h2><div id="financeList"></div></div>
+</section>
             <!-- Halaman: bills -->
             <section id="bills" class="page" hidden>
                 <h1>Tagihan</h1>
@@ -546,7 +546,8 @@
                 </div>
             </form>
         </dialog>
-        <!-- JavaScript: logika aplikasi -->
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+<!-- JavaScript: logika aplikasi -->
         <script>
 
             // Utilitas DOM, format rupiah, dan sanitasi teks
@@ -559,10 +560,13 @@
             // Data kebutuhan lama tetap dicadangkan; tidak diunggah otomatis.
             const legacyNeeds = Array.isArray(data.needs) ? data.needs : [];
             data.needs = [];
+            const legacyFinance = Array.isArray(data.finance) ? data.finance : [];
+            data.finance = [];
+            let budgets = [], financeReady = false, expenseChart;
             let needsReady = false, busy = false;
             let dbCategories = [], dbMembers = [];
             function save() {
-                localStorage.setItem('kost-cozy-v1', JSON.stringify({ ...data, needs: legacyNeeds }));
+                localStorage.setItem('kost-cozy-v1', JSON.stringify({ ...data, needs: legacyNeeds, finance: legacyFinance }));
                 render();
             }
 
@@ -604,7 +608,7 @@
                     if (!Array.isArray(rows)) throw new Error('Format data tidak sesuai.');
                     data.needs = rows.map(fromDatabase);
                     needsReady = true;
-                    $('syncStatus').textContent = 'Kebutuhan: Supabase • Keuangan, tagihan dan pengaturan: lokal.' +
+                    $('syncStatus').textContent = 'Kebutuhan: Supabase • Tagihan, catatan dan pengaturan: lokal.' +
                         (legacyNeeds.length ? ' Data kebutuhan lama masih dicadangkan di browser.' : '');
                 } catch (error) {
                     needsReady = false;
@@ -631,7 +635,7 @@
             }
             $('entry').addEventListener('input', updateEstimate);
             // Form tambah dan edit data
-            function openForm(k, id) { if (busy) return; if (k === 'needs' && !needsReady) { alert('API kebutuhan belum siap. Muat ulang halaman.'); return; } kind = k; edit = id; const row = data[k].find(x => x.id === id); $('formTitle').textContent = (row ? 'Edit ' : 'Tambah ') + ({ needs: 'kebutuhan', finance: 'transaksi', bills: 'tagihan' }[k]); $('fields').innerHTML = field('Nama', 'name') + (k === 'needs' ? field('Jumlah', 'quantity', 'number', 'min="1" value="1" step="1"') + field('Harga satuan', 'price', 'number', 'min="0"') + select('Prioritas', 'priority', ['Wajib', 'Penting', 'Opsional']) + select('Kepemilikan', 'ownership', ['Bersama', 'Pribadi']) + select('Status', 'status', ['Belum dibeli', 'Sudah dibeli', 'Sudah tersedia']) + refSelect('Kategori', 'category_id', dbCategories, 'Tanpa kategori') + refSelect('Penanggung jawab', 'assigned_to', dbMembers, 'Belum ditentukan') + refSelect('Dibayar oleh', 'paid_by', dbMembers, 'Belum ditentukan') + select('Metode pembayaran', 'payment_method', ['patungan', 'sendiri']) + '<label>Catatan<textarea name="notes" maxlength="2000"></textarea></label><p id="estimate" class="muted"></p>' : field('Nominal', 'price', 'number', 'min="0"') + field('Tanggal', 'date', 'date') + (k === 'finance' ? select('Jenis', 'type', ['Pengeluaran', 'Pemasukan']) + select('Penghuni', 'member', [data.one, data.two]) : select('Status', 'status', ['Belum bayar', 'Lunas']))); if (row)
+            function openForm(k, id) { if (busy) return; if (k === 'finance') return openTransaction(id); if (k === 'needs' && !needsReady) { alert('API kebutuhan belum siap. Muat ulang halaman.'); return; } kind = k; edit = id; const row = data[k].find(x => x.id === id); $('formTitle').textContent = (row ? 'Edit ' : 'Tambah ') + ({ needs: 'kebutuhan', finance: 'transaksi', bills: 'tagihan' }[k]); $('fields').innerHTML = field('Nama', 'name') + (k === 'needs' ? field('Jumlah', 'quantity', 'number', 'min="1" value="1" step="1"') + field('Harga satuan', 'price', 'number', 'min="0"') + select('Prioritas', 'priority', ['Wajib', 'Penting', 'Opsional']) + select('Kepemilikan', 'ownership', ['Bersama', 'Pribadi']) + select('Status', 'status', ['Belum dibeli', 'Sudah dibeli', 'Sudah tersedia']) + refSelect('Kategori', 'category_id', dbCategories, 'Tanpa kategori') + refSelect('Penanggung jawab', 'assigned_to', dbMembers, 'Belum ditentukan') + refSelect('Dibayar oleh', 'paid_by', dbMembers, 'Belum ditentukan') + select('Metode pembayaran', 'payment_method', ['patungan', 'sendiri']) + '<label>Catatan<textarea name="notes" maxlength="2000"></textarea></label><p id="estimate" class="muted"></p>' : field('Nominal', 'price', 'number', 'min="0"') + field('Tanggal', 'date', 'date') + (k === 'finance' ? select('Jenis', 'type', ['Pengeluaran', 'Pemasukan']) + select('Penghuni', 'member', [data.one, data.two]) : select('Status', 'status', ['Belum bayar', 'Lunas']))); if (row)
                 for (const [key, val] of Object.entries(row)) {
                     const el = $('entry').elements.namedItem(key);
                     if (el)
@@ -643,6 +647,7 @@
                 e.preventDefault();
                 if (busy) return;
                 const row = Object.fromEntries(new FormData(e.target));
+                if (kind === "finance" || kind === "budget") return saveFinanceForm(row, e.target);
                 row.price = Number(row.price);
                 if (kind === 'needs') {
                     if (!needsReady) return;
@@ -674,6 +679,7 @@
             // Penghapusan data
             async function remove(k, id) {
                 if (busy || !confirm('Hapus data ini?')) return;
+                if (k === 'finance') return deleteFinance('transactions', id);
                 if (k === 'needs') {
                     if (!needsReady) return;
                     busy = true;
@@ -690,11 +696,11 @@
             function rows(k, arr, actions = true) { return arr.length ? arr.map(x => `<div class="item"><span class="emoji">${k === 'needs' ? icons[categories.indexOf(x.category)] || '📦' : k === 'finance' ? '💸' : '📅'}</span><div class="grow"><b>${esc(x.name)}</b><div class="tag">${esc(k === 'needs' ? `${x.category} · ${x.ownership} · ${x.priority} · ${x.status} · ${x.member} · ${x.payment_method || "patungan"}` : k === 'finance' ? `${x.type} · ${x.member} · ${x.date}` : `${x.date} · ${x.status}`)}</div></div><b>${money(x.price * (x.quantity || 1))}</b>${actions ? `<button onclick="openForm('${k}','${x.id}')">✎</button><button class="danger" onclick="remove('${k}','${x.id}')">×</button>` : ''}</div>`).join('') : '<p class="muted">Belum ada data. Yuk, mulai tambahkan!</p>'; }
 
             // Render dashboard dan seluruh daftar
-            function render() { document.body.classList.toggle('dark', data.dark); const total = data.needs.reduce((a, x) => a + x.price * x.quantity, 0), done = data.needs.filter(x => x.status !== 'Belum dibeli').length, spent = data.needs.filter(x => x.status === 'Sudah dibeli').reduce((a, x) => a + x.price * x.quantity, 0), p = data.needs.length ? Math.round(done / data.needs.length * 100) : 0, shared = data.needs.filter(x => x.payment_method === 'patungan' && x.status !== 'Sudah tersedia').reduce((a, x) => a + x.price * x.quantity, 0); $('stats').innerHTML = [['🛒', 'Total kebutuhan', data.needs.length + ' barang'], ['👛', 'Estimasi biaya', money(total)], ['✅', 'Sudah terpenuhi', done + ' barang'], ['🪙', 'Sisa anggaran belanja', money(data.budget - spent)]].map(x => `<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${x[2]}</b></div>`).join(''); $('ring').style.setProperty('--p', p + '%'); $('percent').textContent = p + '%'; $('progress').textContent = `${done} dari ${data.needs.length} kebutuhan terpenuhi`; $('shares').innerHTML = `<p>${esc(data.one)}<br><b>${money(shared / 2)}</b></p><p>${esc(data.two)}<br><b>${money(shared / 2)}</b></p>`; $('recent').innerHTML = rows('needs', data.needs.slice(0, 3), false); $('upcoming').innerHTML = rows('bills', data.bills.filter(x => x.status !== 'Lunas').sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3), false); $('needsList').innerHTML = rows('needs', data.needs.filter(x => x.name.toLowerCase().includes($('search').value.toLowerCase()))); $('financeList').innerHTML = `<h2>Saldo transaksi: ${money(data.finance.reduce((a, x) => a + (x.type === 'Pemasukan' ? x.price : -x.price), 0))}</h2>` + rows('finance', data.finance); $('billsList').innerHTML = rows('bills', data.bills); $('countdown').textContent = Math.max(0, Math.ceil((new Date(data.move + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 86400000)) + ' hari menuju pindahan'; }
+            function render() { document.body.classList.toggle('dark', data.dark); const total = data.needs.reduce((a, x) => a + x.price * x.quantity, 0), done = data.needs.filter(x => x.status !== 'Belum dibeli').length, spent = data.needs.filter(x => x.status === 'Sudah dibeli').reduce((a, x) => a + x.price * x.quantity, 0), p = data.needs.length ? Math.round(done / data.needs.length * 100) : 0, shared = data.needs.filter(x => x.payment_method === 'patungan' && x.status !== 'Sudah tersedia').reduce((a, x) => a + x.price * x.quantity, 0); $('stats').innerHTML = [['🛒', 'Total kebutuhan', data.needs.length + ' barang'], ['👛', 'Estimasi biaya', money(total)], ['✅', 'Sudah terpenuhi', done + ' barang'], ['🪙', 'Sisa anggaran belanja', money(data.budget - spent)]].map(x => `<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${x[2]}</b></div>`).join(''); $('ring').style.setProperty('--p', p + '%'); $('percent').textContent = p + '%'; $('progress').textContent = `${done} dari ${data.needs.length} kebutuhan terpenuhi`; $('shares').innerHTML = `<p>${esc(data.one)}<br><b>${money(shared / 2)}</b></p><p>${esc(data.two)}<br><b>${money(shared / 2)}</b></p>`; $('recent').innerHTML = rows('needs', data.needs.slice(0, 3), false); $('upcoming').innerHTML = rows('bills', data.bills.filter(x => x.status !== 'Lunas').sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3), false); $('needsList').innerHTML = rows('needs', data.needs.filter(x => x.name.toLowerCase().includes($('search').value.toLowerCase()))); renderFinance(); $('billsList').innerHTML = rows('bills', data.bills); $('countdown').textContent = Math.max(0, Math.ceil((new Date(data.move + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 86400000)) + ' hari menuju pindahan'; }
 
             // Navigasi dan pengaturan
             $('nav').onclick = e => { const b = e.target.closest('button'); if (!b)
-                return; document.querySelectorAll('.page').forEach(x => x.hidden = x.id !== b.dataset.page); document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b)); };
+                return; document.querySelectorAll('.page').forEach(x => x.hidden = x.id !== b.dataset.page); document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b)); if(b.dataset.page==='finance') renderFinance(); };
             $('theme').onclick = () => { data.dark = !data.dark; save(); };
             $('search').oninput = render;
             $('note').value = data.note;
@@ -702,6 +708,88 @@
             for (const key of ['one', 'two', 'budget', 'move'])
                 $('settingsForm').elements[key].value = data[key];
             $('settingsForm').onsubmit = e => { e.preventDefault(); Object.assign(data, Object.fromEntries(new FormData(e.target))); data.budget = Number(data.budget); if (dbMembers.length === 2) { data.one = dbMembers[0].name; data.two = dbMembers[1].name; } save(); alert('Pengaturan disimpan'); };
+
+
+            // Keuangan: data Supabase, bukan localStorage.
+            const localDate = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+            $('financeMonth').value = localDate(new Date()).slice(0,7);
+            $('financeMonth').onchange = renderFinance;
+            async function loadFinance() {
+                financeReady = false;
+                $('financeStatus').textContent = 'Memuat keuangan dari Supabase…';
+                try {
+                    const [tx, bs, members] = await Promise.all(['transactions','budgets','members'].map(r => needsApi('GET',null,null,r)));
+                    if (![tx,bs,members].every(Array.isArray)) throw new Error('Format data tidak valid.');
+                    data.finance = tx; budgets = bs; dbMembers = members;
+                    financeReady = true;
+                    $('financeStatus').textContent = 'Keuangan: Supabase.' + (legacyFinance.length ? ' Transaksi lokal lama dicadangkan, tidak diunggah otomatis.' : '');
+                } catch(e) { $('financeStatus').textContent = 'Gagal memuat: '+e.message; }
+                renderFinance();
+            }
+            function selectedBudget() {
+                const [year,month] = $('financeMonth').value.split('-').map(Number);
+                return budgets.find(b => Number(b.year) === year && Number(b.month) === month);
+            }
+            function renderFinance() {
+                const period = $('financeMonth').value;
+                const tx = data.finance.filter(t => t.date.startsWith(period));
+                const income = tx.filter(t=>t.type==='pemasukan').reduce((a,t)=>a+Number(t.amount),0);
+                const expenses = tx.filter(t=>t.type==='pengeluaran');
+                const spent = expenses.reduce((a,t)=>a+Number(t.amount),0);
+                const budget = selectedBudget(), amount = Number(budget?.amount || 0);
+                const pct = amount > 0 ? Math.round(spent/amount*100) : 0;
+                $('financeStats').innerHTML = [['👛','Anggaran bulanan',budget?money(amount):'Belum diatur'],['↙','Pemasukan',money(income)],['↗','Pengeluaran',money(spent)],['🪙','Saldo bulan ini',money(income-spent)]].map(x=>`<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${x[2]}</b></div>`).join('');
+                $('budgetText').textContent = budget ? money(spent)+' / '+money(amount)+(amount>0?' • '+pct+'%':'') : 'Belum ada anggaran.';
+                $('budgetProgress').value = amount>0?Math.min(100,pct):spent>0&&budget?100:0;
+                $('budgetRemaining').textContent = budget ? 'Sisa anggaran: '+money(amount-spent) : 'Atur anggaran untuk bulan ini.';
+                $('deleteBudget').hidden = !budget || !financeReady;
+                const groups = new Map();
+                expenses.forEach(t=>{const c=t.category||'Lainnya';groups.set(c,(groups.get(c)||0)+Number(t.amount));});
+                $('expenseLegend').innerHTML = [...groups].map(([c,v])=>`<div class="item"><span class="grow">${esc(c)}</span><b>${money(v)}</b></div>`).join('') || '<p class="muted">Belum ada pengeluaran.</p>';
+                if(expenseChart){expenseChart.destroy();expenseChart=null;}
+                $('chartWrap').hidden = !groups.size || !window.Chart;
+                if(groups.size && window.Chart) expenseChart = new Chart($('expenseChart'),{type:'doughnut',data:{labels:[...groups.keys()],datasets:[{data:[...groups.values()],backgroundColor:['#86ad8b','#b5a3d4','#edba91','#91b9d2','#e6ce78'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+                $('financeList').innerHTML = tx.map(t=>`<div class="item"><span class="emoji">${t.type==='pemasukan'?'↙':'↗'}</span><div class="grow"><b>${esc(t.title)}</b><div class="tag">${esc(t.date)} · ${esc(t.category||'Lainnya')} · ${esc(dbMembers.find(m=>m.id===t.member_id)?.name||'Belum ditentukan')}</div><small>${esc(t.notes)}</small></div><b>${t.type==='pemasukan'?'+':'−'}${money(t.amount)}</b><button onclick="openForm('finance','${esc(t.id)}')">✎</button><button class="danger" onclick="remove('finance','${esc(t.id)}')">×</button></div>`).join('') || '<p class="muted">Belum ada transaksi bulan ini.</p>';
+            }
+            function openTransaction(id) {
+                if(!financeReady){alert('API keuangan belum siap.');return;}
+                kind='finance';edit=id;
+                const row=data.finance.find(t=>t.id===id);
+                $('formTitle').textContent=row?'Edit transaksi':'Tambah transaksi';
+                $('fields').innerHTML=field('Judul','title','text','maxlength="200"')+select('Jenis','type',['pengeluaran','pemasukan'])+field('Nominal (Rp)','amount','number','min="1" step="0.01"')+field('Kategori','category','text','maxlength="100"')+field('Tanggal','date','date')+refSelect('Penghuni','member_id',dbMembers,'Belum ditentukan')+'<label>Catatan<textarea name="notes" maxlength="2000"></textarea></label>';
+                const f=$('entry').elements;
+                f.date.value=$('financeMonth').value===localDate(new Date()).slice(0,7)?localDate(new Date()):$('financeMonth').value+'-01';
+                if(row) for(const [k,v] of Object.entries(row)){const el=f.namedItem(k);if(el)el.value=v??'';}
+                modal.showModal();
+            }
+            function openBudget(){
+                if(busy||!financeReady||!$('financeMonth').value)return;
+                const row=selectedBudget();kind='budget';edit=row?.id;
+                $('formTitle').textContent='Atur anggaran '+$('financeMonth').value;
+                $('fields').innerHTML=field('Anggaran (Rp)','amount','number','min="0" step="0.01"');
+                $('entry').elements.amount.value=row?.amount??'';modal.showModal();
+            }
+            async function saveFinanceForm(row,form){
+                if(!financeReady||busy)return;
+                busy=true;const button=form.querySelector('[type="submit"]');button.disabled=true;
+                try{
+                    let payload,resource;
+                    if(kind==='budget'){
+                        const [year,month]=$('financeMonth').value.split('-').map(Number);
+                        payload={amount:Number(row.amount),year,month};resource='budgets';
+                    }else{
+                        payload={...row,title:row.title.trim(),amount:Number(row.amount),member_id:row.member_id||null};resource='transactions';
+                    }
+                    await needsApi(edit?'PATCH':'POST',edit,payload,resource);
+                    if(resource==='transactions')$('financeMonth').value=payload.date.slice(0,7);
+                    modal.close();await loadFinance();
+                }catch(e){alert('Gagal menyimpan: '+e.message);}finally{busy=false;button.disabled=false;}
+            }
+            async function deleteFinance(resource,id){
+                if(busy||!financeReady)return;busy=true;
+                try{await needsApi('DELETE',id,null,resource);await loadFinance();}catch(e){alert('Gagal menghapus: '+e.message);}finally{busy=false;}
+            }
+            function removeBudget(){const b=selectedBudget();if(b&&confirm('Hapus anggaran bulan ini?'))deleteFinance('budgets',b.id);}
 
             // Kalender dan inisialisasi
             const now = new Date();
@@ -715,6 +803,7 @@
             $('calendar').innerHTML = cal;
             render();
             loadNeeds();
+            loadFinance();
         </script>
     </body>
 </html>
