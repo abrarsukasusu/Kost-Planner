@@ -1,11 +1,10 @@
 
  // ==========================================
- // KOST PLANNER 2.2
+ // KOST PLANNER 2.3
  // BACKEND DATA API
  // ==========================================
 
 import { supabase, ownerId } from "../lib/supabase.js";
-
 
 // ==========================================
 // 1. MAIN API HANDLER
@@ -52,6 +51,13 @@ export default async function handler(req, res) {
 
         console.error("API Error:", error.code || error.name);
 
+        if (error.code === "23503") {
+            return res.status(400).json({
+                success: false,
+                message: "Kategori atau penghuni tidak valid."
+            });
+        }
+
         return res.status(500).json({
             success: false,
             message: "Terjadi kesalahan pada server."
@@ -97,20 +103,46 @@ async function handleNeeds(req, res) {
 
 
 // ==========================================
-// 3. VALIDASI DATA KEBUTUHAN
+// 3. VALIDASI UUID
 // ==========================================
 
-function validateNeed(body) {
+function validId(id) {
+
+    return typeof id === "string" &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+}
+
+
+// ==========================================
+// 4. NORMALISASI UUID OPSIONAL
+// ==========================================
+
+function optionalId(value) {
+
+    if (value === undefined || value === null || value === "") {
+        return null;
+    }
+
+    return value;
+
+}
+
+
+// ==========================================
+// 5. VALIDASI DATA KEBUTUHAN
+// ==========================================
+
+function validateNeed(body, partial = false) {
 
     if (!body || typeof body !== "object" || Array.isArray(body)) {
         return null;
     }
 
-    const name = String(body.name ?? "").trim();
-    const quantity = Number(body.quantity ?? 1);
-    const price = Number(body.price ?? 0);
-    const priority = body.priority ?? "penting";
-    const status = body.status ?? "belum_dibeli";
+    const payload = {};
+
+    const has = (key) =>
+        Object.prototype.hasOwnProperty.call(body, key);
 
     const priorities = [
         "wajib",
@@ -124,50 +156,172 @@ function validateNeed(body) {
         "sudah_tersedia"
     ];
 
-    if (
-        !name ||
-        name.length > 200 ||
-        !Number.isInteger(quantity) ||
-        quantity < 1 ||
-        quantity > 100000 ||
-        !Number.isFinite(price) ||
-        price < 0 ||
-        price > 999999999999.99 ||
-        !priorities.includes(priority) ||
-        !statuses.includes(status)
-    ) {
+    const ownerships = [
+        "bersama",
+        "pribadi"
+    ];
 
-        return null;
+    const paymentMethods = [
+        "patungan",
+        "sendiri"
+    ];
+
+    // Nama barang
+    if (!partial || has("name")) {
+
+        const name = String(body.name ?? "").trim();
+
+        if (!name || name.length > 200) {
+            return null;
+        }
+
+        payload.name = name;
 
     }
 
-    return {
-        name,
-        quantity,
-        price,
-        priority,
-        status,
-        notes: String(body.notes ?? "").slice(0, 2000)
-    };
+    // Jumlah barang
+    if (!partial || has("quantity")) {
+
+        const quantity = Number(body.quantity ?? 1);
+
+        if (
+            !Number.isInteger(quantity) ||
+            quantity < 1 ||
+            quantity > 100000
+        ) {
+            return null;
+        }
+
+        payload.quantity = quantity;
+
+    }
+
+    // Harga barang
+    if (!partial || has("price")) {
+
+        const price = Number(body.price ?? 0);
+
+        if (
+            !Number.isFinite(price) ||
+            price < 0 ||
+            price > 999999999999.99
+        ) {
+            return null;
+        }
+
+        payload.price = price;
+
+    }
+
+    // Prioritas
+    if (!partial || has("priority")) {
+
+        const priority = body.priority ?? "penting";
+
+        if (!priorities.includes(priority)) {
+            return null;
+        }
+
+        payload.priority = priority;
+
+    }
+
+    // Status barang
+    if (!partial || has("status")) {
+
+        const status = body.status ?? "belum_dibeli";
+
+        if (!statuses.includes(status)) {
+            return null;
+        }
+
+        payload.status = status;
+
+    }
+
+    // Catatan
+    if (!partial || has("notes")) {
+
+        payload.notes = String(body.notes ?? "").slice(0, 2000);
+
+    }
+
+    // Kategori barang
+    if (!partial || has("category_id")) {
+
+        const categoryId = optionalId(body.category_id);
+
+        if (categoryId !== null && !validId(categoryId)) {
+            return null;
+        }
+
+        payload.category_id = categoryId;
+
+    }
+
+    // Kepemilikan barang
+    if (!partial || has("ownership")) {
+
+        const ownership = body.ownership ?? "bersama";
+
+        if (!ownerships.includes(ownership)) {
+            return null;
+        }
+
+        payload.ownership = ownership;
+
+    }
+
+    // Penanggung jawab barang
+    if (!partial || has("assigned_to")) {
+
+        const assignedTo = optionalId(body.assigned_to);
+
+        if (assignedTo !== null && !validId(assignedTo)) {
+            return null;
+        }
+
+        payload.assigned_to = assignedTo;
+
+    }
+
+    // Penghuni yang membayar
+    if (!partial || has("paid_by")) {
+
+        const paidBy = optionalId(body.paid_by);
+
+        if (paidBy !== null && !validId(paidBy)) {
+            return null;
+        }
+
+        payload.paid_by = paidBy;
+
+    }
+
+    // Metode pembayaran
+    if (!partial || has("payment_method")) {
+
+        const paymentMethod = body.payment_method ?? "patungan";
+
+        if (!paymentMethods.includes(paymentMethod)) {
+            return null;
+        }
+
+        payload.payment_method = paymentMethod;
+
+    }
+
+    if (Object.keys(payload).length === 0) {
+        return null;
+    }
+
+    return payload;
 
 }
 
 
 // ==========================================
-// 4. VALIDASI UUID
-// ==========================================
-
-function validId(id) {
-
-    return typeof id === "string" &&
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-
-}
-
-
-// ==========================================
-// 5. NEEDS - READ
-// Mengambil seluruh data kebutuhan
+// 6. NEEDS - READ
 // ==========================================
 
 async function getNeeds(res) {
@@ -193,8 +347,7 @@ async function getNeeds(res) {
 
 
 // ==========================================
-// 6. NEEDS - CREATE
-// Menambahkan barang baru
+// 7. NEEDS - CREATE
 // ==========================================
 
 async function createNeed(req, res) {
@@ -233,14 +386,14 @@ async function createNeed(req, res) {
 
 
 // ==========================================
-// 7. NEEDS - UPDATE
-// Memperbarui data barang
+// 8. NEEDS - UPDATE
 // ==========================================
 
 async function updateNeed(req, res) {
 
     const { id } = req.query;
-    const payload = validateNeed(req.body);
+
+    const payload = validateNeed(req.body, true);
 
     if (!validId(id) || !payload) {
 
@@ -282,8 +435,7 @@ async function updateNeed(req, res) {
 
 
 // ==========================================
-// 8. NEEDS - DELETE
-// Menghapus data barang
+// 9. NEEDS - DELETE
 // ==========================================
 
 async function deleteNeed(req, res) {
@@ -329,7 +481,7 @@ async function deleteNeed(req, res) {
 
 
 // ==========================================
-// 9. CATEGORIES - HTTP METHOD
+// 10. CATEGORIES - HTTP METHOD
 // ==========================================
 
 async function handleCategories(req, res) {
@@ -354,8 +506,7 @@ async function handleCategories(req, res) {
 
 
 // ==========================================
-// 10. CATEGORIES - READ
-// Mengambil daftar kategori barang
+// 11. CATEGORIES - READ
 // ==========================================
 
 async function getCategories(res) {
@@ -381,7 +532,7 @@ async function getCategories(res) {
 
 
 // ==========================================
-// 11. MEMBERS - HTTP METHOD
+// 12. MEMBERS - HTTP METHOD
 // ==========================================
 
 async function handleMembers(req, res) {
@@ -406,8 +557,7 @@ async function handleMembers(req, res) {
 
 
 // ==========================================
-// 12. MEMBERS - READ
-// Mengambil daftar penghuni kost
+// 13. MEMBERS - READ
 // ==========================================
 
 async function getMembers(res) {
@@ -433,5 +583,5 @@ async function getMembers(res) {
 
 
 // ==========================================
-// END OF KOST PLANNER BACKEND API
+// END OF KOST PLANNER BACKEND API 2.3
 // ==========================================
