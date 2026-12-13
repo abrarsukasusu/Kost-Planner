@@ -508,12 +508,12 @@
 </section>
             <!-- Halaman: bills -->
             <section id="bills" class="page" hidden>
-                <h1>Tagihan</h1>
-                <div class="toolbar">
-                    <button onclick="openForm('bills')">+ Tagihan</button>
-                </div>
-                <div class="card" id="billsList">
-                </div>
+                <h1>📅 Tagihan Kost</h1>
+                <div class="toolbar"><input type="month" id="billMonth" min="2000-01" max="2100-12"><button onclick="openForm('bills')">+ Tagihan</button><button class="secondary" onclick="loadBills()">Muat ulang</button></div>
+                <p id="billStatus" class="muted" role="status"></p>
+                <div class="stats" id="billStats"></div>
+                <div class="card"><h2>Progres pembayaran</h2><progress id="billProgress" max="100" value="0" style="width:100%;height:24px;accent-color:#287c50"></progress><p id="billProgressText"></p></div>
+                <div class="card" style="margin-top:18px"><h2>Daftar tagihan</h2><div id="billsList"></div></div>
             </section>
             <!-- Halaman: settings -->
             <section id="settings" class="page" hidden>
@@ -562,11 +562,14 @@
             data.needs = [];
             const legacyFinance = Array.isArray(data.finance) ? data.finance : [];
             data.finance = [];
+            const legacyBills = Array.isArray(data.bills) ? data.bills : [];
+            data.bills = [];
+            let billsReady = false;
             let budgets = [], financeReady = false, expenseChart;
             let needsReady = false, busy = false;
             let dbCategories = [], dbMembers = [];
             function save() {
-                localStorage.setItem('kost-cozy-v1', JSON.stringify({ ...data, needs: legacyNeeds, finance: legacyFinance }));
+                localStorage.setItem('kost-cozy-v1', JSON.stringify({ ...data, needs: legacyNeeds, finance: legacyFinance, bills: legacyBills }));
                 render();
             }
 
@@ -648,7 +651,7 @@
             }
             $('entry').addEventListener('input', updateEstimate);
             // Form tambah dan edit data
-            function openForm(k, id) { if (busy) return; if (k === 'finance') return openTransaction(id); if (k === 'needs' && !needsReady) { alert('API kebutuhan belum siap. Muat ulang halaman.'); return; } kind = k; edit = id; const row = data[k].find(x => x.id === id); $('formTitle').textContent = (row ? 'Edit ' : 'Tambah ') + ({ needs: 'kebutuhan', finance: 'transaksi', bills: 'tagihan' }[k]); $('fields').innerHTML = field('Nama', 'name') + (k === 'needs' ? field('Jumlah', 'quantity', 'number', 'min="1" value="1" step="1"') + field('Harga satuan', 'price', 'number', 'min="0"') + select('Prioritas', 'priority', ['Wajib', 'Penting', 'Opsional']) + select('Kepemilikan', 'ownership', ['Bersama', 'Pribadi']) + select('Status', 'status', ['Belum dibeli', 'Sudah dibeli', 'Sudah tersedia']) + refSelect('Kategori', 'category_id', dbCategories, 'Tanpa kategori') + refSelect('Penanggung jawab', 'assigned_to', dbMembers, 'Belum ditentukan') + refSelect('Dibayar oleh', 'paid_by', dbMembers, 'Belum ditentukan') + select('Metode pembayaran', 'payment_method', ['patungan', 'sendiri']) + '<label>Catatan<textarea name="notes" maxlength="2000"></textarea></label><p id="estimate" class="muted"></p>' : field('Nominal', 'price', 'number', 'min="0"') + field('Tanggal', 'date', 'date') + (k === 'finance' ? select('Jenis', 'type', ['Pengeluaran', 'Pemasukan']) + select('Penghuni', 'member', [data.one, data.two]) : select('Status', 'status', ['Belum bayar', 'Lunas']))); if (row)
+            function openForm(k, id) { if (busy) return; if (k === 'finance') return openTransaction(id); if (k === 'bills') return openBill(id); if (k === 'needs' && !needsReady) { alert('API kebutuhan belum siap. Muat ulang halaman.'); return; } kind = k; edit = id; const row = data[k].find(x => x.id === id); $('formTitle').textContent = (row ? 'Edit ' : 'Tambah ') + ({ needs: 'kebutuhan', finance: 'transaksi', bills: 'tagihan' }[k]); $('fields').innerHTML = field('Nama', 'name') + (k === 'needs' ? field('Jumlah', 'quantity', 'number', 'min="1" value="1" step="1"') + field('Harga satuan', 'price', 'number', 'min="0"') + select('Prioritas', 'priority', ['Wajib', 'Penting', 'Opsional']) + select('Kepemilikan', 'ownership', ['Bersama', 'Pribadi']) + select('Status', 'status', ['Belum dibeli', 'Sudah dibeli', 'Sudah tersedia']) + refSelect('Kategori', 'category_id', dbCategories, 'Tanpa kategori') + refSelect('Penanggung jawab', 'assigned_to', dbMembers, 'Belum ditentukan') + refSelect('Dibayar oleh', 'paid_by', dbMembers, 'Belum ditentukan') + select('Metode pembayaran', 'payment_method', ['patungan', 'sendiri']) + '<label>Catatan<textarea name="notes" maxlength="2000"></textarea></label><p id="estimate" class="muted"></p>' : field('Nominal', 'price', 'number', 'min="0"') + field('Tanggal', 'date', 'date') + (k === 'finance' ? select('Jenis', 'type', ['Pengeluaran', 'Pemasukan']) + select('Penghuni', 'member', [data.one, data.two]) : select('Status', 'status', ['Belum bayar', 'Lunas']))); if (row)
                 for (const [key, val] of Object.entries(row)) {
                     const el = $('entry').elements.namedItem(key);
                     if (el)
@@ -660,6 +663,7 @@
                 e.preventDefault();
                 if (busy) return;
                 const row = Object.fromEntries(new FormData(e.target));
+                if (kind === "bills") return saveBill(row, e.target);
                 if (kind === "finance" || kind === "budget") return saveFinanceForm(row, e.target);
                 row.price = parseMoney(row.price);
                 if (!Number.isFinite(row.price) || row.price < 0) { alert("Nominal tidak valid."); return; }
@@ -694,6 +698,7 @@
             async function remove(k, id) {
                 if (busy || !confirm('Hapus data ini?')) return;
                 if (k === 'finance') return deleteFinance('transactions', id);
+                if (k === 'bills') return deleteBill(id);
                 if (k === 'needs') {
                     if (!needsReady) return;
                     busy = true;
@@ -710,11 +715,11 @@
             function rows(k, arr, actions = true) { return arr.length ? arr.map(x => `<div class="item"><span class="emoji">${k === 'needs' ? icons[categories.indexOf(x.category)] || '📦' : k === 'finance' ? '💸' : '📅'}</span><div class="grow"><b>${esc(x.name)}</b><div class="tag">${esc(k === 'needs' ? `${x.category} · ${x.ownership} · ${x.priority} · ${x.status} · ${x.member} · ${x.payment_method || "patungan"}` : k === 'finance' ? `${x.type} · ${x.member} · ${x.date}` : `${x.date} · ${x.status}`)}</div></div><b>${money(x.price * (x.quantity || 1))}</b>${actions ? `<button onclick="openForm('${k}','${x.id}')">✎</button><button class="danger" onclick="remove('${k}','${x.id}')">×</button>` : ''}</div>`).join('') : '<p class="muted">Belum ada data. Yuk, mulai tambahkan!</p>'; }
 
             // Render dashboard dan seluruh daftar
-            function render() { document.body.classList.toggle('dark', data.dark); const total = data.needs.reduce((a, x) => a + x.price * x.quantity, 0), done = data.needs.filter(x => x.status !== 'Belum dibeli').length, spent = data.needs.filter(x => x.status === 'Sudah dibeli').reduce((a, x) => a + x.price * x.quantity, 0), p = data.needs.length ? Math.round(done / data.needs.length * 100) : 0, shared = data.needs.filter(x => x.payment_method === 'patungan' && x.status !== 'Sudah tersedia').reduce((a, x) => a + x.price * x.quantity, 0); $('stats').innerHTML = [['🛒', 'Total kebutuhan', data.needs.length + ' barang'], ['👛', 'Estimasi biaya', money(total)], ['✅', 'Sudah terpenuhi', done + ' barang'], ['🪙', 'Sisa anggaran belanja', money(data.budget - spent)]].map(x => `<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${x[2]}</b></div>`).join(''); $('ring').style.setProperty('--p', p + '%'); $('percent').textContent = p + '%'; $('progress').textContent = `${done} dari ${data.needs.length} kebutuhan terpenuhi`; $('shares').innerHTML = `<p>${esc(data.one)}<br><b>${money(shared / 2)}</b></p><p>${esc(data.two)}<br><b>${money(shared / 2)}</b></p>`; $('recent').innerHTML = rows('needs', data.needs.slice(0, 3), false); $('upcoming').innerHTML = rows('bills', data.bills.filter(x => x.status !== 'Lunas').sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3), false); $('needsList').innerHTML = rows('needs', data.needs.filter(x => x.name.toLowerCase().includes($('search').value.toLowerCase()))); renderFinance(); $('billsList').innerHTML = rows('bills', data.bills); $('countdown').textContent = Math.max(0, Math.ceil((new Date(data.move + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 86400000)) + ' hari menuju pindahan'; }
+            function render() { document.body.classList.toggle('dark', data.dark); const total = data.needs.reduce((a, x) => a + x.price * x.quantity, 0), done = data.needs.filter(x => x.status !== 'Belum dibeli').length, spent = data.needs.filter(x => x.status === 'Sudah dibeli').reduce((a, x) => a + x.price * x.quantity, 0), p = data.needs.length ? Math.round(done / data.needs.length * 100) : 0, shared = data.needs.filter(x => x.payment_method === 'patungan' && x.status !== 'Sudah tersedia').reduce((a, x) => a + x.price * x.quantity, 0); $('stats').innerHTML = [['🛒', 'Total kebutuhan', data.needs.length + ' barang'], ['👛', 'Estimasi biaya', money(total)], ['✅', 'Sudah terpenuhi', done + ' barang'], ['🪙', 'Sisa anggaran belanja', money(data.budget - spent)]].map(x => `<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${x[2]}</b></div>`).join(''); $('ring').style.setProperty('--p', p + '%'); $('percent').textContent = p + '%'; $('progress').textContent = `${done} dari ${data.needs.length} kebutuhan terpenuhi`; $('shares').innerHTML = `<p>${esc(data.one)}<br><b>${money(shared / 2)}</b></p><p>${esc(data.two)}<br><b>${money(shared / 2)}</b></p>`; $('recent').innerHTML = rows('needs', data.needs.slice(0, 3), false); renderUpcomingBills(); $('needsList').innerHTML = rows('needs', data.needs.filter(x => x.name.toLowerCase().includes($('search').value.toLowerCase()))); renderFinance(); renderBills(); $('countdown').textContent = Math.max(0, Math.ceil((new Date(data.move + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 86400000)) + ' hari menuju pindahan'; }
 
             // Navigasi dan pengaturan
             $('nav').onclick = e => { const b = e.target.closest('button'); if (!b)
-                return; document.querySelectorAll('.page').forEach(x => x.hidden = x.id !== b.dataset.page); document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b)); if(b.dataset.page==='finance') renderFinance(); };
+                return; document.querySelectorAll('.page').forEach(x => x.hidden = x.id !== b.dataset.page); document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b)); if(b.dataset.page==='finance') renderFinance(); if(b.dataset.page==='bills') renderBills(); };
             $('theme').onclick = () => { data.dark = !data.dark; save(); };
             $('search').oninput = render;
             $('note').value = data.note;
@@ -806,6 +811,63 @@
             }
             function removeBudget(){const b=selectedBudget();if(b&&confirm('Hapus anggaran bulan ini?'))deleteFinance('budgets',b.id);}
 
+
+            // Tagihan: sumber data Supabase; cadangan lokal tidak diunggah otomatis.
+            $('billMonth').value = localDate(new Date()).slice(0,7);
+            $('billMonth').onchange = renderBills;
+            const billLabel = b => b.status === 'lunas' ? 'Lunas' : b.due_date < localDate(new Date()) ? 'Terlambat' : 'Belum bayar';
+            function billRows(items, actions=true) {
+                return items.map(b => `<div class="item"><span class="emoji">📅</span><div class="grow"><b>${esc(b.title)}</b><div class="tag">${esc(b.due_date)} · ${billLabel(b)} · ${esc(dbMembers.find(m=>m.id===b.paid_by)?.name || 'Pembayar belum ditentukan')}</div><small>${esc(b.notes)}</small></div><b>${money(b.amount)}</b>${actions ? `<button onclick="openForm('bills','${esc(b.id)}')" aria-label="Edit tagihan">✎</button><button class="danger" onclick="remove('bills','${esc(b.id)}')" aria-label="Hapus tagihan">×</button>` : ''}</div>`).join('') || '<p class="muted">Belum ada tagihan.</p>';
+            }
+            function renderUpcomingBills() {
+                $('upcoming').innerHTML = billsReady ? billRows(data.bills.filter(b=>b.status!=='lunas').slice().sort((a,b)=>a.due_date.localeCompare(b.due_date)).slice(0,3),false) : '<p class="muted">Data tagihan belum siap.</p>';
+            }
+            function renderBills() {
+                const items = data.bills.filter(b=>b.due_date.startsWith($('billMonth').value));
+                const total = items.reduce((a,b)=>a+Number(b.amount),0);
+                const paid = items.filter(b=>b.status==='lunas').reduce((a,b)=>a+Number(b.amount),0);
+                const late = items.filter(b=>billLabel(b)==='Terlambat').length;
+                const pct = total>0 ? Math.round(paid/total*100) : 0;
+                $('billStats').innerHTML = [['🧾','Total tagihan',money(total)],['✅','Sudah dibayar',money(paid)],['⏳','Belum dibayar',money(total-paid)],['📅','Terlambat',late+' tagihan']].map(x=>`<div class="stat"><i>${x[0]}</i><div>${x[1]}</div><b>${billsReady?x[2]:'—'}</b></div>`).join('');
+                $('billProgress').value = billsReady?pct:0;
+                $('billProgressText').textContent = billsReady ? money(paid)+' dari '+money(total)+' • '+pct+'%' : 'Data tagihan belum siap.';
+                $('billsList').innerHTML = billsReady ? billRows(items) : '<p class="muted">Data tagihan belum siap.</p>';
+            }
+            async function loadBills() {
+                billsReady=false; $('billStatus').textContent='Memuat tagihan dari Supabase…'; renderBills(); renderUpcomingBills();
+                try {
+                    const [items,members]=await Promise.all(['bills','members'].map(r=>needsApi('GET',null,null,r)));
+                    if(!Array.isArray(items)||!Array.isArray(members))throw new Error('Format data tidak valid.');
+                    data.bills=items; dbMembers=members; billsReady=true;
+                    $('billStatus').textContent='Tagihan: Supabase.'+(legacyBills.length?' Tagihan lokal lama dicadangkan, tidak diunggah otomatis.':'');
+                }catch(e){$('billStatus').textContent='Gagal memuat: '+e.message;}
+                renderBills();renderUpcomingBills();
+            }
+            function openBill(id){
+                if(busy||!billsReady){alert('API tagihan belum siap.');return;}
+                const row=data.bills.find(b=>b.id===id); kind='bills';edit=id;
+                $('formTitle').textContent=row?'Edit tagihan':'Tambah tagihan';
+                $('fields').innerHTML=field('Nama tagihan','title','text','maxlength="200"')+field('Nominal (Rp)','amount')+field('Jatuh tempo','due_date','date')+'<label>Status<select name="status"><option value="belum_bayar">Belum bayar</option><option value="lunas">Lunas</option></select></label>'+refSelect('Dibayar oleh','paid_by',dbMembers,'Belum ditentukan')+'<label>Catatan<textarea name="notes" maxlength="2000"></textarea></label>';
+                const f=$('entry').elements;
+                f.due_date.value=$('billMonth').value===localDate(new Date()).slice(0,7)?localDate(new Date()):$('billMonth').value+'-01';
+                if(row)for(const [k,v] of Object.entries(row)){const el=f.namedItem(k);if(el)el.value=el.hasAttribute('data-money')?displayMoneyInput(v):v??'';}
+                const sync=()=>{f.paid_by.disabled=f.status.value!=='lunas';if(f.paid_by.disabled)f.paid_by.value='';};f.status.onchange=sync;sync();modal.showModal();
+            }
+            async function saveBill(row,form){
+                if(busy||!billsReady)return;
+                busy=true;const button=form.querySelector('[type="submit"]');button.disabled=true;
+                try{
+                    const amount=parseMoney(row.amount),title=row.title.trim();
+                    if(!title||!row.amount||!Number.isFinite(amount)||amount<0||amount>999999999999.99)throw new Error('Nama atau nominal tidak valid.');
+                    const payload={title,amount,due_date:row.due_date,status:row.status,paid_by:row.status==='lunas'?row.paid_by||null:null,notes:row.notes};
+                    await needsApi(edit?'PATCH':'POST',edit,payload,'bills');$('billMonth').value=payload.due_date.slice(0,7);modal.close();await loadBills();
+                }catch(e){alert('Gagal menyimpan: '+e.message);}finally{busy=false;button.disabled=false;}
+            }
+            async function deleteBill(id){
+                if(busy||!billsReady)return;busy=true;
+                try{await needsApi('DELETE',id,null,'bills');await loadBills();}catch(e){alert('Gagal menghapus: '+e.message);}finally{busy=false;}
+            }
+
             // Kalender dan inisialisasi
             const now = new Date();
             $('date').textContent = now.toLocaleDateString('id-ID', { dateStyle: 'full' });
@@ -819,6 +881,7 @@
             render();
             loadNeeds();
             loadFinance();
+            loadBills();
         </script>
     </body>
 </html>
