@@ -524,7 +524,7 @@
                         </label>
                         <label>Penghuni 2 (Supabase)<input name="two" readonly required>
                         </label>
-                        <label>Anggaran persiapan (Rp)<input name="budget" type="number" min="0" required>
+                        <label>Anggaran persiapan (Rp)<input name="budget" type="text" inputmode="decimal" data-money pattern="[0-9.]+(,[0-9]{1,2})?" required>
                         </label>
                         <label>Tanggal pindah<input name="move" type="date" required>
                         </label>
@@ -604,7 +604,7 @@
                     if (!Array.isArray(cats) || !Array.isArray(members)) throw new Error('Data referensi tidak valid.');
                     dbCategories = cats; dbMembers = members;
                     if (members.length === 2) { data.one = members[0].name; data.two = members[1].name; }
-                    for (const key of ['one','two']) $('settingsForm').elements[key].value = data[key];
+                    for (const key of ['one','two']) $('settingsForm').elements[key].value = key === 'budget' ? displayMoneyInput(data[key]) : data[key];
                     if (!Array.isArray(rows)) throw new Error('Format data tidak sesuai.');
                     data.needs = rows.map(fromDatabase);
                     needsReady = true;
@@ -623,14 +623,27 @@
             const modal = $('modal');
             modal.addEventListener('cancel', e => { if (busy) e.preventDefault(); });
             let kind, edit;
-            const field = (label, name, type = 'text', extra = '') => `<label>${label}<input name="${name}" type="${type}" ${extra} required></label>`;
+            // Format Rupiah: titik ribuan, koma desimal opsional.
+            const parseMoney = value => Number(String(value).replace(/\./g, '').replace(',', '.'));
+            const formatMoneyInput = value => {
+                const [whole, fraction] = String(value ?? '').split(',');
+                const digits = whole.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+                return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (fraction !== undefined ? ',' + fraction.replace(/\D/g, '').slice(0, 2) : '');
+            };
+            const displayMoneyInput = value => value == null || value === '' ? '' : formatMoneyInput(String(value).replace('.', ','));
+            document.addEventListener('input', e => {
+                if (e.target.matches('[data-money]')) e.target.value = formatMoneyInput(e.target.value);
+            }, true);
+            const field = (label, name, type = 'text', extra = '') => ['price','amount'].includes(name)
+                ? `<label>${label}<input name="${name}" type="text" inputmode="decimal" data-money pattern="[0-9.]+(,[0-9]{1,2})?" required></label>`
+                : `<label>${label}<input name="${name}" type="${type}" ${extra} required></label>`;
             const select = (label, name, options) => `<label>${label}<select name="${name}">${options.map(v => `<option>${esc(v)}</option>`).join('')}</select></label>`;
 
             const refSelect = (label, name, items, empty) => `<label>${label}<select name="${name}"><option value="">${empty}</option>${items.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></label>`;
             function updateEstimate() {
                 if (kind !== 'needs') return;
                 const f = $('entry').elements;
-                const total = Number(f.quantity.value) * Number(f.price.value);
+                const total = Number(f.quantity.value) * parseMoney(f.price.value);
                 $('estimate').textContent = 'Total: ' + money(total) + (f.payment_method.value === 'patungan' && dbMembers.length === 2 ? ' • Per orang: ' + money(total / 2) : '');
             }
             $('entry').addEventListener('input', updateEstimate);
@@ -639,7 +652,7 @@
                 for (const [key, val] of Object.entries(row)) {
                     const el = $('entry').elements.namedItem(key);
                     if (el)
-                        el.value = val;
+                        el.value = el.hasAttribute('data-money') ? displayMoneyInput(val) : val;
                 } updateEstimate(); modal.showModal(); }
 
             // Penyimpanan formulir
@@ -648,7 +661,8 @@
                 if (busy) return;
                 const row = Object.fromEntries(new FormData(e.target));
                 if (kind === "finance" || kind === "budget") return saveFinanceForm(row, e.target);
-                row.price = Number(row.price);
+                row.price = parseMoney(row.price);
+                if (!Number.isFinite(row.price) || row.price < 0) { alert("Nominal tidak valid."); return; }
                 if (kind === 'needs') {
                     if (!needsReady) return;
                     busy = true;
@@ -706,8 +720,8 @@
             $('note').value = data.note;
             $('note').oninput = e => { data.note = e.target.value; save(); };
             for (const key of ['one', 'two', 'budget', 'move'])
-                $('settingsForm').elements[key].value = data[key];
-            $('settingsForm').onsubmit = e => { e.preventDefault(); Object.assign(data, Object.fromEntries(new FormData(e.target))); data.budget = Number(data.budget); if (dbMembers.length === 2) { data.one = dbMembers[0].name; data.two = dbMembers[1].name; } save(); alert('Pengaturan disimpan'); };
+                $('settingsForm').elements[key].value = key === 'budget' ? displayMoneyInput(data[key]) : data[key];
+            $('settingsForm').onsubmit = e => { e.preventDefault(); Object.assign(data, Object.fromEntries(new FormData(e.target))); data.budget = parseMoney(data.budget); if (dbMembers.length === 2) { data.one = dbMembers[0].name; data.two = dbMembers[1].name; } save(); alert('Pengaturan disimpan'); };
 
 
             // Keuangan: data Supabase, bukan localStorage.
@@ -759,7 +773,7 @@
                 $('fields').innerHTML=field('Judul','title','text','maxlength="200"')+select('Jenis','type',['pengeluaran','pemasukan'])+field('Nominal (Rp)','amount','number','min="1" step="0.01"')+field('Kategori','category','text','maxlength="100"')+field('Tanggal','date','date')+refSelect('Penghuni','member_id',dbMembers,'Belum ditentukan')+'<label>Catatan<textarea name="notes" maxlength="2000"></textarea></label>';
                 const f=$('entry').elements;
                 f.date.value=$('financeMonth').value===localDate(new Date()).slice(0,7)?localDate(new Date()):$('financeMonth').value+'-01';
-                if(row) for(const [k,v] of Object.entries(row)){const el=f.namedItem(k);if(el)el.value=v??'';}
+                if(row) for(const [k,v] of Object.entries(row)){const el=f.namedItem(k);if(el)el.value=el.hasAttribute('data-money')?displayMoneyInput(v):v??'';}
                 modal.showModal();
             }
             function openBudget(){
@@ -767,18 +781,19 @@
                 const row=selectedBudget();kind='budget';edit=row?.id;
                 $('formTitle').textContent='Atur anggaran '+$('financeMonth').value;
                 $('fields').innerHTML=field('Anggaran (Rp)','amount','number','min="0" step="0.01"');
-                $('entry').elements.amount.value=row?.amount??'';modal.showModal();
+                $('entry').elements.amount.value=displayMoneyInput(row?.amount);modal.showModal();
             }
             async function saveFinanceForm(row,form){
                 if(!financeReady||busy)return;
                 busy=true;const button=form.querySelector('[type="submit"]');button.disabled=true;
                 try{
                     let payload,resource;
+                    if (!Number.isFinite(parseMoney(row.amount)) || parseMoney(row.amount) < (kind === 'budget' ? 0 : 0.01)) throw new Error('Nominal tidak valid.');
                     if(kind==='budget'){
                         const [year,month]=$('financeMonth').value.split('-').map(Number);
-                        payload={amount:Number(row.amount),year,month};resource='budgets';
+                        payload={amount:parseMoney(row.amount),year,month};resource='budgets';
                     }else{
-                        payload={...row,title:row.title.trim(),amount:Number(row.amount),member_id:row.member_id||null};resource='transactions';
+                        payload={...row,title:row.title.trim(),amount:parseMoney(row.amount),member_id:row.member_id||null};resource='transactions';
                     }
                     await needsApi(edit?'PATCH':'POST',edit,payload,resource);
                     if(resource==='transactions')$('financeMonth').value=payload.date.slice(0,7);
