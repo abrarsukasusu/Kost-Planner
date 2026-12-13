@@ -1,6 +1,6 @@
 
 /* ==========================================
-   KOST PLANNER 2.7
+   KOST PLANNER 2.7.1
    BACKEND DATA API
    ========================================== */
 
@@ -465,6 +465,12 @@ async function updateData(config, req, res) {
         });
     }
 
+    if (config.table === "transactions" && (Number(existing.amount) !== payload.amount || existing.type !== payload.type || existing.member_id !== payload.member_id)) {
+        const {data: linked, error: linkedError} = await supabase.from("expense_splits").select("id").eq("user_id",ownerId).eq("transaction_id",id).limit(1);
+        if (linkedError) throw linkedError;
+        if (linked.length) return res.status(409).json({success:false,message:"Hapus patungan terlebih dahulu sebelum mengubah nominal, jenis atau pembayar."});
+    }
+
     const { data, error } = await supabase
         .from(config.table)
         .update(payload)
@@ -504,6 +510,11 @@ async function deleteData(config, req, res) {
         });
     }
 
+    if (config.table === "transactions") {
+        const {data: linked, error: linkedError} = await supabase.from("expense_splits").select("id").eq("user_id",ownerId).eq("transaction_id",id).limit(1);
+        if (linkedError) throw linkedError;
+        if (linked.length) return res.status(409).json({success:false,message:"Hapus patungan terlebih dahulu."});
+    }
     const { data, error } = await supabase
         .from(config.table)
         .delete()
@@ -528,7 +539,7 @@ async function deleteData(config, req, res) {
 }
 
 // ==========================================
-// END OF KOST PLANNER 2.7 BACKEND API
+// END OF KOST PLANNER 2.7.1 BACKEND API
 // ==========================================
 
 // Patungan: satu kelompok pembagian per transaksi.
@@ -540,6 +551,15 @@ async function handleSplits(req, res, config) {
         if (!validId(id) || !validBody(req.body) ||
             !["lunas", "belum_lunas"].includes(req.body.status) ||
             Object.keys(req.body).some(k => k !== "status")) return fail(400, "Status atau ID tidak valid.");
+        const {data: split,error: splitError} = await supabase.from(config.table).select("*").eq("user_id",ownerId).eq("id",id).maybeSingle();
+        if (splitError) throw splitError;
+        if (!split) return fail(404,"Patungan tidak ditemukan.");
+        const {data: parent,error: parentError} = await supabase.from("transactions").select("id,type,amount,member_id").eq("user_id",ownerId).eq("id",split.transaction_id).maybeSingle();
+        if (parentError) throw parentError;
+        const {data: group,error: groupError} = await supabase.from(config.table).select("member_id,amount").eq("user_id",ownerId).eq("transaction_id",split.transaction_id);
+        if (groupError) throw groupError;
+        if (!parent || parent.type !== "pengeluaran" || group.length !== 2 || !group.some(r=>r.member_id===parent.member_id) || group.reduce((a,r)=>a+Math.round(Number(r.amount)*100),0)!==Math.round(Number(parent.amount)*100)) return fail(409,"Data patungan tidak konsisten atau pembayar belum ditentukan.");
+        if ((split.member_id===parent.member_id || Number(split.amount)===0) && req.body.status!=="lunas") return fail(400,"Bagian pembayar atau bagian nol otomatis lunas.");
         const {data,error} = await supabase.from(config.table).update({status:req.body.status})
             .eq("user_id",ownerId).eq("id",id).select().maybeSingle();
         if (error) throw error;
@@ -560,7 +580,7 @@ async function handleSplits(req, res, config) {
         body.member_ids.length !== 2 || !body.member_ids.every(validId) ||
         new Set(body.member_ids.map(x=>x.toLowerCase())).size !== 2 ||
         !["equal","custom"].includes(body.mode)) return fail(400,"Data pembagian tidak valid.");
-    const {data:tx,error:txError} = await supabase.from("transactions").select("id,type,amount")
+    const {data:tx,error:txError} = await supabase.from("transactions").select("id,type,amount,member_id")
         .eq("user_id",ownerId).eq("id",body.transaction_id).maybeSingle();
     if (txError) throw txError;
     if (!tx || tx.type !== "pengeluaran") return fail(400,"Pilih transaksi pengeluaran yang valid.");
@@ -568,6 +588,7 @@ async function handleSplits(req, res, config) {
         .eq("user_id",ownerId).in("id",body.member_ids);
     if (memberError) throw memberError;
     if (members.length !== 2) return fail(400,"Penghuni tidak valid.");
+    if (!members.some(m=>m.id===tx.member_id)) return fail(400,"Tentukan pembayar transaksi terlebih dahulu.");
     const cents = Math.round(Number(tx.amount)*100);
     if (!Number.isSafeInteger(cents) || cents <= 0) return fail(400,"Nominal transaksi tidak valid.");
     let parts = [Math.floor(cents/2), cents-Math.floor(cents/2)];
@@ -582,7 +603,7 @@ async function handleSplits(req, res, config) {
         .eq("user_id",ownerId).eq("transaction_id",tx.id).limit(1);
     if (existingError) throw existingError;
     if (existing.length) return fail(409,"Transaksi sudah memiliki patungan.");
-    const rows = body.member_ids.map((member_id,i)=>({user_id:ownerId,transaction_id:tx.id,member_id,amount:parts[i]/100,status:"belum_lunas"}));
+    const rows = body.member_ids.map((member_id,i)=>({user_id:ownerId,transaction_id:tx.id,member_id,amount:parts[i]/100,status:member_id===tx.member_id||parts[i]===0?"lunas":"belum_lunas"}));
     const {data,error} = await supabase.from(config.table).insert(rows).select();
     if (error) throw error;
     return res.status(201).json({success:true,data});
