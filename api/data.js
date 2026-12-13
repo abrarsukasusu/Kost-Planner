@@ -1,9 +1,11 @@
-// ==========================================
-// KOST PLANNER 2.1
-// BACKEND DATA API
-// ==========================================
+
+ // ==========================================
+ // KOST PLANNER 2.2
+ // BACKEND DATA API
+ // ==========================================
 
 import { supabase, ownerId } from "../lib/supabase.js";
+
 
 // ==========================================
 // 1. MAIN API HANDLER
@@ -15,10 +17,12 @@ export default async function handler(req, res) {
 
     // Batasi API untuk pengembangan lokal
     if (process.env.VERCEL_ENV !== "development") {
+
         return res.status(403).json({
             success: false,
             message: "API belum tersedia secara publik."
         });
+
     }
 
     try {
@@ -29,6 +33,12 @@ export default async function handler(req, res) {
 
             case "needs":
                 return await handleNeeds(req, res);
+
+            case "categories":
+                return await handleCategories(req, res);
+
+            case "members":
+                return await handleMembers(req, res);
 
             default:
                 return res.status(400).json({
@@ -48,7 +58,9 @@ export default async function handler(req, res) {
         });
 
     }
+
 }
+
 
 // ==========================================
 // 2. NEEDS - HTTP METHOD
@@ -80,15 +92,17 @@ async function handleNeeds(req, res) {
             });
 
     }
+
 }
 
+
 // ==========================================
-// 3. VALIDASI DATA
+// 3. VALIDASI DATA KEBUTUHAN
 // ==========================================
 
 function validateNeed(body) {
 
-    if (!body || typeof body !== "object") {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
         return null;
     }
 
@@ -98,7 +112,11 @@ function validateNeed(body) {
     const priority = body.priority ?? "penting";
     const status = body.status ?? "belum_dibeli";
 
-    const priorities = ["wajib", "penting", "opsional"];
+    const priorities = [
+        "wajib",
+        "penting",
+        "opsional"
+    ];
 
     const statuses = [
         "belum_dibeli",
@@ -118,7 +136,9 @@ function validateNeed(body) {
         !priorities.includes(priority) ||
         !statuses.includes(status)
     ) {
+
         return null;
+
     }
 
     return {
@@ -129,7 +149,13 @@ function validateNeed(body) {
         status,
         notes: String(body.notes ?? "").slice(0, 2000)
     };
+
 }
+
+
+// ==========================================
+// 4. VALIDASI UUID
+// ==========================================
 
 function validId(id) {
 
@@ -138,8 +164,10 @@ function validId(id) {
 
 }
 
+
 // ==========================================
-// 4. READ - MENGAMBIL DATA
+// 5. NEEDS - READ
+// Mengambil seluruh data kebutuhan
 // ==========================================
 
 async function getNeeds(res) {
@@ -163,8 +191,10 @@ async function getNeeds(res) {
 
 }
 
+
 // ==========================================
-// 5. CREATE - MENAMBAHKAN BARANG
+// 6. NEEDS - CREATE
+// Menambahkan barang baru
 // ==========================================
 
 async function createNeed(req, res) {
@@ -172,10 +202,12 @@ async function createNeed(req, res) {
     const payload = validateNeed(req.body);
 
     if (!payload) {
+
         return res.status(400).json({
             success: false,
             message: "Data barang tidak valid."
         });
+
     }
 
     const { data, error } = await supabase
@@ -199,8 +231,10 @@ async function createNeed(req, res) {
 
 }
 
+
 // ==========================================
-// 6. UPDATE - MENGEDIT BARANG
+// 7. NEEDS - UPDATE
+// Memperbarui data barang
 // ==========================================
 
 async function updateNeed(req, res) {
@@ -209,10 +243,12 @@ async function updateNeed(req, res) {
     const payload = validateNeed(req.body);
 
     if (!validId(id) || !payload) {
+
         return res.status(400).json({
             success: false,
             message: "ID atau data barang tidak valid."
         });
+
     }
 
     const { data, error } = await supabase
@@ -228,10 +264,12 @@ async function updateNeed(req, res) {
     }
 
     if (!data) {
+
         return res.status(404).json({
             success: false,
             message: "Barang tidak ditemukan."
         });
+
     }
 
     return res.status(200).json({
@@ -242,8 +280,10 @@ async function updateNeed(req, res) {
 
 }
 
+
 // ==========================================
-// 7. DELETE - MENGHAPUS BARANG
+// 8. NEEDS - DELETE
+// Menghapus data barang
 // ==========================================
 
 async function deleteNeed(req, res) {
@@ -251,10 +291,12 @@ async function deleteNeed(req, res) {
     const { id } = req.query;
 
     if (!validId(id)) {
+
         return res.status(400).json({
             success: false,
             message: "ID barang tidak valid."
         });
+
     }
 
     const { data, error } = await supabase
@@ -270,10 +312,12 @@ async function deleteNeed(req, res) {
     }
 
     if (!data) {
+
         return res.status(404).json({
             success: false,
             message: "Barang tidak ditemukan."
         });
+
     }
 
     return res.status(200).json({
@@ -282,3 +326,112 @@ async function deleteNeed(req, res) {
     });
 
 }
+
+
+// ==========================================
+// 9. CATEGORIES - HTTP METHOD
+// ==========================================
+
+async function handleCategories(req, res) {
+
+    switch (req.method) {
+
+        case "GET":
+            return await getCategories(res);
+
+        default:
+
+            res.setHeader("Allow", "GET");
+
+            return res.status(405).json({
+                success: false,
+                message: "Method tidak diizinkan."
+            });
+
+    }
+
+}
+
+
+// ==========================================
+// 10. CATEGORIES - READ
+// Mengambil daftar kategori barang
+// ==========================================
+
+async function getCategories(res) {
+
+    const { data, error } = await supabase
+        .from("categories")
+        .select("id, name")
+        .eq("user_id", ownerId)
+        .order("name", {
+            ascending: true
+        });
+
+    if (error) {
+        throw error;
+    }
+
+    return res.status(200).json({
+        success: true,
+        data
+    });
+
+}
+
+
+// ==========================================
+// 11. MEMBERS - HTTP METHOD
+// ==========================================
+
+async function handleMembers(req, res) {
+
+    switch (req.method) {
+
+        case "GET":
+            return await getMembers(res);
+
+        default:
+
+            res.setHeader("Allow", "GET");
+
+            return res.status(405).json({
+                success: false,
+                message: "Method tidak diizinkan."
+            });
+
+    }
+
+}
+
+
+// ==========================================
+// 12. MEMBERS - READ
+// Mengambil daftar penghuni kost
+// ==========================================
+
+async function getMembers(res) {
+
+    const { data, error } = await supabase
+        .from("members")
+        .select("id, name, avatar_color")
+        .eq("user_id", ownerId)
+        .order("created_at", {
+            ascending: true
+        });
+
+    if (error) {
+        throw error;
+    }
+
+    return res.status(200).json({
+        success: true,
+        data
+    });
+
+}
+
+
+// ==========================================
+// END OF KOST PLANNER BACKEND API
+// ==========================================
